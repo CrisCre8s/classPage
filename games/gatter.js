@@ -1,5 +1,6 @@
 // Logikgatter-Puzzle: Gatter (AND, OR, XOR) so einsetzen, dass die Schaltung die Ziel-Wahrheitstabelle erfüllt.
 // Schaltzeichen nach DIN EN 60617: & = AND, ≥1 = OR, =1 = XOR, 1 mit Kreis = NOT.
+import { uebungsLeiste } from "./quiz-ui.js";
 
 export const DOM = true;
 export const HILFE = "Gatter antippen, um AND / OR / XOR durchzuschalten · passt die Tabelle, geht's weiter · 120 Sekunden";
@@ -43,6 +44,8 @@ export function start({ dom, stufe, status, nachricht, ergebnis }) {
   const el = (s) => dom.querySelector(s);
   const svg = el(".gatter-svg");
   const balken = el(".quiz-zeit span");
+  const ohneZeit = St === "leicht";
+  if (ohneZeit) uebungsLeiste(el(".quiz-top"), () => laeuft && fertig());
   let vorlage, ziel, wahl, punkte, geloest, versucht, ende, laeuft, raf, sperre;
 
   const eingaenge = () => Object.keys(vorlage.ein);
@@ -160,6 +163,7 @@ export function start({ dom, stufe, status, nachricht, ergebnis }) {
   });
 
   function tick() {
+    if (ohneZeit) return;
     const rest = Math.max(0, ende - performance.now());
     balken.style.transform = `scaleX(${rest / (SEKUNDEN * 1000)})`;
     balken.classList.toggle("knapp", rest < 10000);
@@ -169,8 +173,8 @@ export function start({ dom, stufe, status, nachricht, ergebnis }) {
   function fertig() {
     laeuft = false;
     cancelAnimationFrame(raf);
-    const neu = ergebnis({ punkte });
-    nachricht(`<p class="big">Zeit um!</p><p>${punkte} Punkte · ${Math.round(punkte / PUNKTE[St])} Schaltungen gelöst${neu ? " · neuer Highscore!" : ""}</p><p class="small">AND (&): nur 1, wenn beide 1 sind · OR (≥1): 1, wenn mindestens einer 1 ist · XOR (=1): 1, wenn genau einer 1 ist · NOT: dreht um</p><p><button class="btn" type="button" data-neu>Nochmal</button></p>`);
+    const neu = ohneZeit ? false : ergebnis({ punkte });
+    nachricht(`<p class="big">${ohneZeit ? "Übung beendet" : "Zeit um!"}</p><p>${punkte} Punkte · ${Math.round(punkte / PUNKTE[St])} Schaltungen gelöst${neu ? " · neuer Highscore!" : ""}</p>${ohneZeit ? `<p class="small">Übungsrunde ohne Zeit – zählt nicht für die Bestenliste.</p>` : ""}<p class="small">AND (&): nur 1, wenn beide 1 sind · OR (≥1): 1, wenn mindestens einer 1 ist · XOR (=1): 1, wenn genau einer 1 ist · NOT: dreht um</p><p><button class="btn" type="button" data-neu>Nochmal</button></p>`);
     document.querySelector("#stage-msg [data-neu]")?.addEventListener("click", (e) => {
       e.stopPropagation();
       los();
@@ -185,11 +189,11 @@ export function start({ dom, stufe, status, nachricht, ergebnis }) {
     zeigeStatus();
     ende = performance.now() + SEKUNDEN * 1000;
     cancelAnimationFrame(raf);
-    raf = requestAnimationFrame(tick);
+    if (!ohneZeit) raf = requestAnimationFrame(tick);
   }
 
   status("Logikgatter");
-  nachricht(`<p class="big">Logikgatter-Puzzle</p><p>Setz die richtigen Gatter ein, bis die Schaltung für alle Eingänge den Ziel-Wert Y liefert. Tippe ein Gatter an, um zwischen AND (&), OR (≥1) und XOR (=1) zu wechseln.${St !== "leicht" ? " NOT (1 mit Kreis) ist fest eingebaut." : ""}</p><p class="small">${SEKUNDEN} Sekunden</p><p><button class="btn" type="button" data-start>Los geht's</button></p>`);
+  nachricht(`<p class="big">Logikgatter-Puzzle</p><p>Setz die richtigen Gatter ein, bis die Schaltung für alle Eingänge den Ziel-Wert Y liefert. Tippe ein Gatter an, um zwischen AND (&), OR (≥1) und XOR (=1) zu wechseln.${St !== "leicht" ? " NOT (1 mit Kreis) ist fest eingebaut." : ""}</p><p class="small">${ohneZeit ? "Übungsmodus ohne Zeit" : `${SEKUNDEN} Sekunden`}</p><p><button class="btn" type="button" data-start>Los geht's</button></p>`);
   document.querySelector("#stage-msg [data-start]")?.addEventListener("click", (e) => {
     e.stopPropagation();
     los();

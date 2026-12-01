@@ -1,5 +1,6 @@
 // OSI-Sortierer: Protokolle, Geräte und Begriffe in die richtige Schicht des OSI-Modells ziehen.
 // Ziehen mit Maus/Finger, antippen oder Tasten 1–7. 90 Sekunden.
+import { uebungsLeiste } from "./quiz-ui.js";
 
 export const DOM = true;
 export const HILFE = "Karte auf die richtige Schicht ziehen, Schicht antippen oder Taste 1–7 · 90 Sekunden";
@@ -88,6 +89,8 @@ export function start({ dom, stufe, status, nachricht, ergebnis }) {
   const feedback = el(".osi-feedback");
   const balken = el(".quiz-zeit span");
   const serieEl = el(".quiz-serie");
+  const ohneZeit = stufe === "leicht";
+  if (ohneZeit) uebungsLeiste(el(".quiz-top"), () => laeuft && fertig());
   let karte, stapel, punkte, serie, richtig, gesamt, fehler, ende, laeuft, raf, sperre;
 
   const mische = (a) => {
@@ -141,6 +144,7 @@ export function start({ dom, stufe, status, nachricht, ergebnis }) {
   }
 
   function tick() {
+    if (ohneZeit) return;
     const rest = Math.max(0, ende - performance.now());
     balken.style.transform = `scaleX(${rest / (SEKUNDEN * 1000)})`;
     balken.classList.toggle("knapp", rest < 10000);
@@ -150,13 +154,13 @@ export function start({ dom, stufe, status, nachricht, ergebnis }) {
   function fertig() {
     laeuft = false;
     cancelAnimationFrame(raf);
-    const neu = ergebnis({ punkte });
+    const neu = ohneZeit ? false : ergebnis({ punkte });
     const quote = gesamt ? Math.round((richtig / gesamt) * 100) : 0;
     const liste = fehler
       .slice(-6)
       .map((k) => `<li><span>${esc(k[0])}</span><span>Schicht ${k[1]} · ${SCHICHTEN.find((s) => s.nr === k[1]).name}</span></li>`)
       .join("");
-    nachricht(`<p class="big">Zeit um!</p><p>${punkte} Punkte · ${richtig} von ${gesamt} richtig (${quote} %)${neu ? " · neuer Highscore!" : ""}</p>${liste ? `<div class="quiz-auswertung"><p class="small">Zum Nachlernen:</p><ul>${liste}</ul></div>` : ""}<p><button class="btn" type="button" data-neu>Nochmal</button></p>`);
+    nachricht(`<p class="big">${ohneZeit ? "Übung beendet" : "Zeit um!"}</p><p>${punkte} Punkte · ${richtig} von ${gesamt} richtig (${quote} %)${neu ? " · neuer Highscore!" : ""}</p>${ohneZeit ? `<p class="small">Übungsrunde ohne Zeit – zählt nicht für die Bestenliste.</p>` : ""}${liste ? `<div class="quiz-auswertung"><p class="small">Zum Nachlernen:</p><ul>${liste}</ul></div>` : ""}<p><button class="btn" type="button" data-neu>Nochmal</button></p>`);
     document.querySelector("#stage-msg [data-neu]")?.addEventListener("click", (e) => {
       e.stopPropagation();
       los();
@@ -175,7 +179,7 @@ export function start({ dom, stufe, status, nachricht, ergebnis }) {
     zeigeStatus();
     ende = performance.now() + SEKUNDEN * 1000;
     cancelAnimationFrame(raf);
-    raf = requestAnimationFrame(tick);
+    if (!ohneZeit) raf = requestAnimationFrame(tick);
   }
 
   // ---------- Ziehen, Antippen, Tasten ----------
@@ -214,7 +218,7 @@ export function start({ dom, stufe, status, nachricht, ergebnis }) {
   window.addEventListener("keydown", onKey);
 
   status("OSI-Sortierer");
-  nachricht(`<p class="big">OSI-Sortierer</p><p>${pool.length} Begriffe: Protokolle, Geräte und Dateneinheiten. Zieh jede Karte auf die richtige Schicht des OSI-Modells.</p><p class="small">${SEKUNDEN} Sekunden · Ziehen, antippen oder Tasten 1–7</p><p><button class="btn" type="button" data-start>Los geht's</button></p>`);
+  nachricht(`<p class="big">OSI-Sortierer</p><p>${pool.length} Begriffe: Protokolle, Geräte und Dateneinheiten. Zieh jede Karte auf die richtige Schicht des OSI-Modells.</p><p class="small">${ohneZeit ? "Übungsmodus ohne Zeit" : `${SEKUNDEN} Sekunden`} · Ziehen, antippen oder Tasten 1–7</p><p><button class="btn" type="button" data-start>Los geht's</button></p>`);
   document.querySelector("#stage-msg [data-start]")?.addEventListener("click", (e) => {
     e.stopPropagation();
     los();

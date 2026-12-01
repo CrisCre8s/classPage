@@ -68,6 +68,7 @@ function zufallsIp() {
 export function start({ dom, stufe, status, nachricht, ergebnis }) {
   const S = STUFEN[stufe] || STUFEN.mittel;
   return quizSpiel({
+    ohneZeit: stufe === "leicht",
     dom,
     status,
     nachricht,

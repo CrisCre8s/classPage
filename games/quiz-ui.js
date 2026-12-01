@@ -8,6 +8,19 @@ const TASTEN = {
   ip: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "."],
 };
 
+// Leichter Modus = Übungsmodus: keine ablaufende Zeit. Statt des Zeitbalkens steht dort
+// „Übungsmodus · ohne Zeit“ und ein Knopf „Beenden“. Übungsrunden zählen nicht für die Bestenliste.
+export function uebungsLeiste(oben, beenden) {
+  const zeit = oben.querySelector(".quiz-zeit");
+  if (zeit) zeit.hidden = true;
+  const leiste = document.createElement("div");
+  leiste.className = "quiz-uebung";
+  leiste.innerHTML = `<span>Übungsmodus · ohne Zeit</span><button type="button" class="more quiz-beenden">Beenden</button>`;
+  oben.prepend(leiste);
+  leiste.querySelector("button").addEventListener("click", beenden);
+  return leiste;
+}
+
 export const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
 /**
@@ -16,8 +29,11 @@ export const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "
  *    optionen?: [text], richtigIndex?: number, erklaerung?: html, platzhalter?: text,
  *    freitext?: bool (normale Tastatur, keine Großbuchstaben), hinweis?: text (aufdeckbar, halbe Punkte) }
  * weiterKnopf: bei falscher Antwort hält die Zeit an, die Lösung bleibt stehen, weiter geht es erst mit „Weiter“
+ * ohneZeit: Übungsmodus (leicht) – keine Uhr, beenden per Knopf, kein Eintrag in die Bestenliste
  */
-export function quizSpiel({ dom, status, nachricht, ergebnis, titel, intro, sekunden, punkteJe, naechste, weiterKnopf = false }) {
+export function quizSpiel({ dom, status, nachricht, ergebnis, titel, intro, sekunden, punkteJe, naechste, weiterKnopf = false, ohneZeit = false }) {
+  // im Übungsmodus bleibt die Lösung nach einem Fehler stehen, bis man „Weiter“ drückt
+  if (ohneZeit) weiterKnopf = true;
   const grob = window.matchMedia("(pointer: coarse)").matches; // Touch: eigenes Ziffernfeld statt Handytastatur
   dom.innerHTML = `
     <div class="quiz">
@@ -51,6 +67,7 @@ export function quizSpiel({ dom, status, nachricht, ergebnis, titel, intro, seku
   const hilfe = el(".quiz-hilfe");
   const hinweisBtn = el(".quiz-hinweis-btn");
   const hinweisEl = el(".quiz-hinweis");
+  if (ohneZeit) uebungsLeiste(el(".quiz-top"), () => laeuft && fertig());
 
   let frage, punkte, serie, richtig, gesamt, fehler, ende, timer, sperre, laeuft, raf, hinweise, mitHinweis;
   let angehalten = 0; // Zeitpunkt, seit dem die Uhr steht (0 = läuft)
@@ -142,7 +159,7 @@ export function quizSpiel({ dom, status, nachricht, ergebnis, titel, intro, seku
     if (!ok && weiterKnopf) {
       // Zeit anhalten, bis man die Lösung gelesen hat
       angehalten = performance.now();
-      feedback.insertAdjacentHTML("beforeend", `<span class="quiz-weiter-zeile"><span class="quiz-pause">Zeit angehalten</span><button class="btn quiz-weiter" type="button">Weiter <span class="quiz-taste-hinweis">Enter</span></button></span>`);
+      feedback.insertAdjacentHTML("beforeend", `<span class="quiz-weiter-zeile">${ohneZeit ? "" : `<span class="quiz-pause">Zeit angehalten</span>`}<button class="btn quiz-weiter" type="button">Weiter <span class="quiz-taste-hinweis">Enter</span></button></span>`);
       const knopf = feedback.querySelector(".quiz-weiter");
       knopf.addEventListener("click", weiter);
       knopf.focus({ preventScroll: true });
@@ -157,6 +174,7 @@ export function quizSpiel({ dom, status, nachricht, ergebnis, titel, intro, seku
   }
 
   function tick() {
+    if (ohneZeit) return;
     const rest = Math.max(0, ende - jetzt());
     balken.style.transform = `scaleX(${rest / (sekunden * 1000)})`;
     balken.classList.toggle("knapp", rest < 10000);
@@ -168,14 +186,15 @@ export function quizSpiel({ dom, status, nachricht, ergebnis, titel, intro, seku
     laeuft = false;
     cancelAnimationFrame(raf);
     const quote = gesamt ? Math.round((richtig / gesamt) * 100) : 0;
-    const neu = ergebnis({ punkte });
+    const neu = ohneZeit ? false : ergebnis({ punkte });
     const liste = fehler
       .slice(-5)
       .map((f) => `<li><span class="quiz-auswertung-frage">${f.frage}</span><span>deine Antwort <span class="num">${esc(f.eingabe)}</span> · richtig <strong class="num">${esc(f.loesung)}</strong></span></li>`)
       .join("");
     nachricht(`
-      <p class="big">Zeit um!</p>
+      <p class="big">${ohneZeit ? "Übung beendet" : "Zeit um!"}</p>
       <p>${punkte} Punkte · ${richtig} von ${gesamt} richtig (${quote} %)${hinweise ? ` · ${hinweise} ${hinweise === 1 ? "Hinweis" : "Hinweise"} genutzt` : ""}${neu ? " · neuer Highscore!" : ""}</p>
+      ${ohneZeit ? `<p class="small">Übungsrunde ohne Zeit – zählt nicht für die Bestenliste.</p>` : ""}
       ${liste ? `<div class="quiz-auswertung"><p class="small">Zum Nachlernen:</p><ul>${liste}</ul></div>` : ""}
       <p><button class="btn" type="button" data-neu>Nochmal</button></p>`);
     document.querySelector("#stage-msg [data-neu]")?.addEventListener("click", (e) => {
@@ -199,7 +218,7 @@ export function quizSpiel({ dom, status, nachricht, ergebnis, titel, intro, seku
     zeigeFrage();
     ende = performance.now() + sekunden * 1000;
     cancelAnimationFrame(raf);
-    raf = requestAnimationFrame(tick);
+    if (!ohneZeit) raf = requestAnimationFrame(tick);
   }
 
   // ---------- Eingabe ----------
@@ -254,7 +273,7 @@ export function quizSpiel({ dom, status, nachricht, ergebnis, titel, intro, seku
   msg.addEventListener("click", onMsg);
 
   status(titel);
-  nachricht(`<p class="big">${esc(titel)}</p><p>${intro}</p><p class="small">${sekunden} Sekunden · Klick zum Start</p><p><button class="btn" type="button" data-start>Los geht's</button></p>`);
+  nachricht(`<p class="big">${esc(titel)}</p><p>${intro}</p><p class="small">${ohneZeit ? "Übungsmodus ohne Zeit – in Ruhe üben, beenden, wann du willst" : `${sekunden} Sekunden`} · Klick zum Start</p><p><button class="btn" type="button" data-start>Los geht's</button></p>`);
   document.querySelector("#stage-msg [data-start]")?.addEventListener("click", (e) => {
     e.stopPropagation();
     los();
