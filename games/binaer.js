@@ -36,6 +36,7 @@ export function start({ dom, stufe, status, nachricht, ergebnis }) {
   const S = STUFEN[stufe] || STUFEN.mittel;
   let letzte = -1;
   return quizSpiel({
+    ohneZeit: stufe === "leicht",
     dom,
     status,
     nachricht,

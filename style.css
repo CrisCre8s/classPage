@@ -6242,3 +6242,81 @@ body.game-on .stage[data-game="skate"] .game-dom {
   font-size: 10px;
   letter-spacing: 0.08em;
 }
+
+/* Lernspiele: Übungsmodus (leicht) ohne ablaufende Zeit */
+.quiz-uebung {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  color: var(--muted, inherit);
+}
+.quiz-uebung .quiz-beenden {
+  margin-left: auto;
+}
+
+/* ===== Lernspiele auf dem Hub (eigene Fläche über den Spielen) ===== */
+.lern-hub {
+  grid-column: 1 / -1;
+  order: 9;
+}
+.lern-hub-text {
+  margin: 0 0 14px;
+  font-size: 15px;
+  color: var(--muted);
+}
+.lern-hub-liste {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: var(--gap);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.lern-kachel {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  height: 100%;
+  padding: 14px;
+  color: inherit;
+  text-decoration: none;
+  background: var(--raised);
+  border: 1px solid var(--raised-edge);
+  border-radius: var(--radius);
+  transition: border-color 0.2s var(--ease), translate 0.2s var(--ease);
+}
+.lern-kachel:hover,
+.lern-kachel:focus-visible {
+  border-color: var(--brand-line);
+  translate: 0 -2px;
+  outline: none;
+}
+.lern-art {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-bottom: 8px;
+  border-radius: 4px;
+  image-rendering: pixelated;
+}
+.lern-name {
+  font-size: 17px;
+  font-weight: 600;
+}
+.lern-text {
+  font-size: 14px;
+  color: var(--muted);
+}
+@media (max-width: 560px) {
+  .lern-hub-liste {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .lern-kachel {
+    padding: 10px;
+  }
+  .lern-text {
+    display: none;
+  }
+}

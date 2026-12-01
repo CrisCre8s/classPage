@@ -101,9 +101,13 @@ function karteHtml(s) {
     </section>`;
 }
 
+// Lernspiele haben eine eigene Seite (lernen.html), auf spiele.html stehen Klassiker und Casino
+const SEITE = document.body.dataset.seite === "lernen" ? "lernen" : "spiele";
+const aufDieserSeite = (spiel) => (NACH_ID[spiel]?.kat === "lernen") === (SEITE === "lernen");
+
 function baueKarten() {
   const ziel = document.getElementById("games");
-  ziel.innerHTML = KATEGORIEN.map((k) => {
+  ziel.innerHTML = KATEGORIEN.filter((k) => (k.id === "lernen") === (SEITE === "lernen")).map((k) => {
     const spiele = KATALOG.filter((s) => s.kat === k.id);
     return `
       <section class="kat" aria-labelledby="kat-${k.id}">
@@ -765,6 +769,11 @@ function initKarten() {
   const vomHub = () => {
     const spiel = location.hash.slice(1);
     if (!LADER[spiel]) return;
+    // alte Links (z. B. spiele.html#binaer) auf die richtige Seite umleiten
+    if (!aufDieserSeite(spiel)) {
+      location.replace(`${SEITE === "lernen" ? "/spiele.html" : "/lernen.html"}${location.search}${location.hash}`);
+      return;
+    }
     const stufe = new URLSearchParams(location.search).get("stufe");
     if (STUFEN[stufe]) karte(spiel)?.querySelector(`[data-level="${stufe}"]`)?.click();
     starten(spiel);

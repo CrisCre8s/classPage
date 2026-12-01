@@ -63,6 +63,7 @@ export function start({ dom, stufe, status, nachricht, ergebnis }) {
   const pool = PORTS.filter((p) => p[3] <= S.bis);
   let letzte = null;
   return quizSpiel({
+    ohneZeit: stufe === "leicht",
     dom,
     status,
     nachricht,

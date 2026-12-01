@@ -100,6 +100,7 @@ export function start({ dom, stufe, status, nachricht, ergebnis }) {
   const pool = FRAGEN.filter((f) => f.s <= S.bis);
   let stapel = [];
   return quizSpiel({
+    ohneZeit: stufe === "leicht",
     dom,
     status,
     nachricht,

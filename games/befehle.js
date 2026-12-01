@@ -106,6 +106,7 @@ export function start({ dom, stufe, status, nachricht, ergebnis }) {
   const liste = BEFEHLE[stufe] || BEFEHLE.mittel;
   let stapel = [];
   return quizSpiel({
+    ohneZeit: stufe === "leicht",
     dom,
     status,
     nachricht,
