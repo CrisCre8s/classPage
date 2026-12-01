@@ -51,6 +51,7 @@ export default defineConfig(({ mode }) => {
         input: {
           hub: resolve(import.meta.dirname, "index.html"),
           spiele: resolve(import.meta.dirname, "spiele.html"),
+          lernen: resolve(import.meta.dirname, "lernen.html"),
           impressum: resolve(import.meta.dirname, "impressum.html"),
           datenschutz: resolve(import.meta.dirname, "datenschutz.html"),
         },

@@ -1,9 +1,11 @@
 // Spiele auf dem Hub: zwei Schiebetüren, die sich öffnen und wieder schließen lassen.
-// Dahinter eine kleine Auswahl der Lernspiele; die ganze Fläche führt zur Spieleseite.
+// Dahinter eine kleine Auswahl der Spiele; die ganze Fläche führt zur Spieleseite.
+// (Die Lernspiele haben darüber eine eigene Fläche, siehe lernen-hub.js.)
 import { zeichneVorschau } from "./games/vorschau.js";
 import { KATALOG } from "./games/katalog.js";
 
-const AUF_DEM_HUB = ["binaer", "subnetz", "ports"];
+const AUF_DEM_HUB = ["skate", "wuerfel", "schach"];
+const SPIELE = KATALOG.filter((s) => s.kat !== "lernen");
 
 export function initArcade() {
   const abteil = document.getElementById("arcade");
@@ -25,10 +27,10 @@ export function initArcade() {
     )
     .join("");
   const label = link.querySelector(".arcade-all-label");
-  if (label) label.innerHTML = `Alle ${KATALOG.length} Spiele ansehen <svg class="i"><use href="#i-out" /></svg>`;
-  link.setAttribute("aria-label", `Zur Spieleseite: ${KATALOG.length} Spiele, zuerst die Lernspiele`);
+  if (label) label.innerHTML = `Alle ${SPIELE.length} Spiele ansehen <svg class="i"><use href="#i-out" /></svg>`;
+  link.setAttribute("aria-label", `Zur Spieleseite: ${SPIELE.length} Spiele`);
   const zaehler = document.getElementById("arcade-count");
-  if (zaehler) zaehler.textContent = KATALOG.length;
+  if (zaehler) zaehler.textContent = SPIELE.length;
   const vorschau = () => abteil.querySelectorAll("[data-art]").forEach((c) => zeichneVorschau(c, c.dataset.art));
   vorschau();
   document.fonts?.load('16px "Press Start 2P"').then(vorschau); // Texte in den Vorschauen brauchen die Pixelschrift
