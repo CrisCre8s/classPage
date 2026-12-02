@@ -30,6 +30,7 @@
         <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></symbol>
         <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><path d="M14 2v6h6M8 13h8M8 17h6" /></symbol>
         <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z" /><path d="M4 21V5M8 7h7M8 11h5" /></symbol>
+        <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></symbol>
         <symbol id="i-game" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="11" rx="4" /><path d="M7 10.5v4M5 12.5h4M15.5 11.5h.01M18 13.5h.01" /></symbol>
         <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="9" cy="9" r="2" /><path d="m21 15-5-5L5 21" /></symbol>
         <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20.5s-7.5-4.6-9.3-9.2C1.4 8 3.4 4.5 6.8 4.5c2.1 0 3.6 1.2 5.2 3.1 1.6-1.9 3.1-3.1 5.2-3.1 3.4 0 5.4 3.5 4.1 6.8-1.8 4.6-9.3 9.2-9.3 9.2z" /></symbol>
@@ -195,10 +196,17 @@
               <div class="panel-head">
                 <h2 id="lern-hub-h">Lernspiele</h2>
                 <span class="chip" id="lern-hub-count"></span>
-                <a class="more" href="/lernen.html">Zur Lernseite <svg class="i"><use href="#i-out" /></svg></a>
+                <a class="more" href="/lernen.html">Alle Lernspiele <svg class="i"><use href="#i-out" /></svg></a>
               </div>
               <p class="lern-hub-text">Prüfungsstoff für Fachinformatiker zum Üben. Auf <strong>Leicht</strong> ohne Zeitdruck, auf Mittel und Schwer gegen die Uhr und für die Bestenliste.</p>
-              <ul class="lern-hub-liste" id="lern-hub-liste"></ul>
+              <div class="lern-hub-buehne">
+                <ul class="lern-hub-liste" id="lern-hub-liste" aria-live="polite"></ul>
+              </div>
+              <div class="lern-hub-nav">
+                <button class="lern-pfeil" id="lern-hub-zurueck" type="button" aria-label="Vorherige Lernspiele"><svg class="i"><use href="#i-chev" /></svg></button>
+                <span class="lern-seiten" id="lern-hub-seite"></span>
+                <button class="lern-pfeil vor" id="lern-hub-vor" type="button" aria-label="Nächste Lernspiele"><svg class="i"><use href="#i-chev" /></svg></button>
+              </div>
             </section>
 
             <!-- Spiele: zwei Schiebetüren, dahinter die Spiele -->

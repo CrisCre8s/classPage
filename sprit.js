@@ -124,12 +124,19 @@ async function initVerlauf(aktuelle, dts) {
   }
 }
 
+import { laderHtml } from "./lader.js";
+
 export async function initSprit() {
   const list = document.getElementById("sprit");
   const stamp = document.getElementById("sprit-stamp");
   if (!list || !stamp) return;
   const werte = list.querySelectorAll(".v");
   const dts = list.querySelectorAll("dt");
+  // solange die Preise unterwegs sind: kleine Ladeleisten statt leerer Felder
+  werte.forEach((w) => {
+    if (!w.textContent.trim() || /–|-/.test(w.textContent)) w.innerHTML = laderHtml("", { klein: true });
+  });
+  stamp.innerHTML = laderHtml("Preise werden geladen", { klein: true });
 
   try {
     const res = await fetch("/api/sprit");
@@ -145,5 +152,6 @@ export async function initSprit() {
   } catch {
     stamp.classList.remove("ok");
     stamp.innerHTML = `<i></i>Preise gerade nicht verfügbar`;
+    werte.forEach((w) => w.querySelector(".lader") && (w.textContent = "–"));
   }
 }
