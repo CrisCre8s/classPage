@@ -1,6 +1,7 @@
 import "./style.css";
 import { initShell, onPower } from "./shell.js";
 import { passeCanvas, zeichneVorschau } from "./games/vorschau.js";
+import { laderHtml } from "./lader.js";
 import { KATALOG, KATEGORIEN, NACH_ID } from "./games/katalog.js";
 import { belohne, limitErreicht as hdLimit, MUENZE as HD_MUENZE, HIGHSCORE as HD_HIGHSCORE, stand as hdStand, fmt as hdFmt, beiAenderung as hdAenderung } from "./games/casino-konto.js";
 import { ABZEICHEN, stil as preisStil } from "./games/preise.js";
@@ -218,7 +219,10 @@ function nachricht(html) {
 }
 
 function status(text) {
-  document.getElementById("stage-status").textContent = text || "";
+  const el = document.getElementById("stage-status");
+  el.textContent = text || "";
+  // „… lädt …“: kleine Ladeleiste vor dem Text
+  el.classList.toggle("laedt", /(lädt|geladen)\s*…\s*$/.test(text || ""));
 }
 
 // Spielfeld so groß wie möglich, aber ganz sichtbar (ohne Scrollen)
@@ -349,6 +353,8 @@ async function starten(spiel) {
   stage.dataset.game = spiel;
   document.body.classList.add("game-on");
   status("lädt …");
+  // Ladeanzeige, solange das Spiel-Modul (bei manchen Spielen mit 3D-Bibliothek) nachgeladen wird
+  nachricht(`<div class="stage-lader">${laderHtml(`${esc(info.name)} wird geladen`)}</div>`);
 
   const modul = await LADER[spiel]();
   const canvas = document.getElementById("game-canvas");
@@ -361,6 +367,7 @@ async function starten(spiel) {
   document.getElementById("stage-help").textContent = modul.HILFE || "";
   window.scrollTo({ top: 0 });
 
+  const msg = document.getElementById("stage-msg");
   const inst = modul.start({
     canvas,
     dom,
@@ -398,6 +405,8 @@ async function starten(spiel) {
       return neu;
     },
   });
+  // Spiele ohne Startbildschirm: Ladeanzeige wieder wegnehmen
+  if (msg.querySelector(".stage-lader")) nachricht(null);
   laufendes = { spiel, stufe, inst };
   if (info.kat === "klassiker") muenzenAn();
   rangStart(spiel, stufe);
@@ -536,14 +545,31 @@ function rangStart(spiel, stufe) {
   ladeRangliste(rang);
 }
 async function ladeRangliste(r) {
+  // erst nach kurzer Zeit zeigen: ohne Speicher (z. B. lokal) soll nichts aufblitzen
+  const el = rangEl();
+  const uhr = setTimeout(() => {
+    if (rang !== r || r.aktiv) return;
+    el.hidden = false;
+    el.innerHTML = `<div class="rang-lader">${laderHtml("Bestenliste wird geladen", { klein: true })}</div>`;
+  }, 250);
+  const weg = () => {
+    clearTimeout(uhr);
+    if (rang === r && !r.aktiv) {
+      el.hidden = true;
+      el.innerHTML = "";
+    }
+  };
   try {
     const res = await fetch(`/api/bestenliste?spiel=${encodeURIComponent(r.spiel)}&stufe=${encodeURIComponent(r.stufe)}`);
     const d = await res.json();
-    if (rang !== r || !d.ok) return;
+    clearTimeout(uhr);
+    if (rang !== r) return;
+    if (!d.ok) return weg();
     r.liste = d.liste;
     r.aktiv = true;
     zeichneRang();
   } catch {
+    weg();
     // ohne Speicher (z. B. lokal) bleibt der Bereich einfach unsichtbar
   }
 }
