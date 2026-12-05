@@ -5,7 +5,7 @@
 import { quizSpiel, esc } from "./quiz-ui.js";
 
 export const DOM = true;
-export const HILFE = "Antwort antippen oder Taste 1–4 · 120 Sekunden · bei Fehlern hält die Zeit an, mit „Weiter“ oder Enter geht's zur nächsten Frage";
+export const HILFE = "Antwort antippen oder Taste 1–4 · Leicht: ohne Zeit, Erklärung nach jeder Frage, am Ende Fehler wiederholen, Thema wählbar · Mittel/Schwer: 120 Sekunden, bei Fehlern hält die Zeit an, mit „Weiter“ oder Enter geht's weiter";
 
 const code = (zeilen) => `<pre class="quiz-code">${esc(zeilen.join("\n"))}</pre>`;
 // { s: Stufe 1–3, t: Thema, f: Frage, c: Code (Zeilen), o: Optionen (erste = richtig), e: Erklärung }
@@ -83,6 +83,81 @@ export const FRAGEN = [
   { s: 3, t: "Vererbung", f: "Was gibt der Code aus?", c: ["class Tier { public virtual string Laut() => \"...\"; }", "class Hund : Tier { public override string Laut() => \"Wuff\"; }", "", "Tier t = new Hund();", "Console.WriteLine(t.Laut());"], o: ["Wuff", "...", "Fehler", "Tier"], e: "override ersetzt die virtuelle Methode, es zählt der echte Typ des Objekts (Polymorphie)." },
   { s: 2, t: "Listen", f: "Was gibt der Code aus?", c: ["var liste = new List<string>();", "liste.Add(\"a\");", "liste.Add(\"b\");", "Console.WriteLine(liste.Count);"], o: ["2", "1", "0", "Fehler"], e: "Count ist die Anzahl der Elemente in der Liste." },
   { s: 3, t: "Null", f: "Was gibt der Code aus?", c: ["string? s = null;", "Console.WriteLine(s ?? \"leer\");"], o: ["leer", "null", "Fehler", "nichts"], e: "?? liefert den rechten Wert, wenn links null steht." },
+
+  // ---------- Neu: Grundlagen ----------
+  { s: 1, t: "Variablen", f: "Was ist der Unterschied zwischen = und ==?", o: ["= weist einen Wert zu, == vergleicht zwei Werte", "= vergleicht, == weist einen Wert zu", "Es gibt keinen Unterschied", "== gibt es in C# nicht"], e: "x = 5 speichert 5 in x. x == 5 fragt, ob x gleich 5 ist, und liefert true oder false." },
+  { s: 1, t: "Datentypen", f: "Welcher Datentyp passt für eine Kommazahl wie 1,75?", o: ["double", "int", "bool", "char"], e: "int kann nur ganze Zahlen speichern. double speichert Kommazahlen (im Code mit Punkt: 1.75)." },
+  { s: 1, t: "Datentypen", f: "Welche Zeile speichert ein einzelnes Zeichen richtig?", o: ["char c = 'A';", "char c = \"A\";", "char c = A;", "string c = 'A';"], e: "Ein char steht in einfachen Anführungszeichen 'A', ein string in doppelten \"A\"." },
+  { s: 2, t: "Datentypen", f: "Welcher Typ eignet sich am besten für Geldbeträge?", o: ["decimal", "float", "int", "char"], e: "decimal rechnet im Zehnersystem genau. float und double haben kleine Rundungsfehler (0.1 + 0.2 ist nicht genau 0.3)." },
+  { s: 2, t: "Variablen", f: "Was passiert hier?", c: ["var x = 5;", "x = \"fünf\";"], o: ["Kompilierfehler: x ist ein int", "x enthält danach \"fünf\"", "x enthält danach 5", "Laufzeitfehler"], e: "var legt den Typ beim ersten Zuweisen fest (hier int). Danach passt kein string mehr hinein." },
+  { s: 2, t: "Konstanten", f: "Was passiert hier?", c: ["const int MAX = 10;", "MAX = 20;"], o: ["Kompilierfehler: eine Konstante kann man nicht ändern", "MAX ist danach 20", "MAX bleibt still 10", "Laufzeitfehler"], e: "const-Werte stehen beim Kompilieren fest und können nie mehr geändert werden." },
+  { s: 1, t: "Operatoren", f: "Was gibt der Code aus?", c: ["Console.WriteLine(10 / 4);"], o: ["2", "2.5", "3", "2,5"], e: "10 und 4 sind beides int. Die Ganzzahldivision schneidet den Rest ab: 2." },
+  { s: 2, t: "Operatoren", f: "Was gibt der Code aus?", c: ["int a = 5;", "int b = a++;", "Console.WriteLine($\"{a} {b}\");"], o: ["6 5", "6 6", "5 5", "5 6"], e: "a++ (nachgestellt) liefert erst den alten Wert 5 an b und erhöht danach a auf 6." },
+  { s: 2, t: "Operatoren", f: "Was gibt der Code aus?", c: ["int a = 5;", "int b = ++a;", "Console.WriteLine($\"{a} {b}\");"], o: ["6 6", "6 5", "5 6", "5 5"], e: "++a (vorangestellt) erhöht zuerst auf 6 und liefert dann den neuen Wert an b." },
+  { s: 1, t: "Logik", f: "Was gibt der Code aus?", c: ["bool a = true;", "bool b = false;", "Console.WriteLine(a && b);"], o: ["False", "True", "0", "Fehler"], e: "&& (UND) ist nur true, wenn beide Seiten true sind." },
+  { s: 1, t: "Logik", f: "Was gibt der Code aus?", c: ["Console.WriteLine(!(5 > 3));"], o: ["False", "True", "5", "Fehler"], e: "5 > 3 ist true, das ! (NICHT) dreht es um zu false." },
+  { s: 2, t: "Logik", f: "Was gibt der Code aus?", c: ["int x = 4;", "Console.WriteLine(x < 3 || x % 2 == 0);"], o: ["True", "False", "4", "Fehler"], e: "|| (ODER) reicht eine wahre Seite: x < 3 ist false, aber 4 % 2 == 0 ist true." },
+  { s: 1, t: "Bedingungen", f: "Was gibt der Code aus?", c: ["int alter = 17;", "string s = alter >= 18 ? \"volljährig\" : \"minderjährig\";", "Console.WriteLine(s);"], o: ["minderjährig", "volljährig", "17", "Fehler"], e: "Der Bedingungsoperator ? : nimmt den ersten Wert, wenn die Bedingung stimmt, sonst den zweiten. 17 >= 18 ist false." },
+  { s: 1, t: "switch", f: "Was gibt der Code aus?", c: ["int tag = 3;", "switch (tag)", "{", "    case 1: Console.Write(\"Mo\"); break;", "    case 3: Console.Write(\"Mi\"); break;", "    default: Console.Write(\"?\"); break;", "}"], o: ["Mi", "Mo", "?", "MoMi"], e: "switch springt direkt zum passenden case (3). break beendet den switch." },
+  { s: 2, t: "switch", f: "Was passiert hier?", c: ["switch (x)", "{", "    case 1: Console.Write(\"A\");", "    case 2: Console.Write(\"B\"); break;", "}"], o: ["Kompilierfehler: bei case 1 fehlt break", "Bei x = 1 wird AB ausgegeben", "Bei x = 1 wird nur A ausgegeben", "Laufzeitfehler"], e: "In C# darf ein case mit Code nicht in den nächsten „durchfallen“. Jeder case braucht break (oder return)." },
+
+  // ---------- Neu: Umwandlung ----------
+  { s: 1, t: "Umwandlung", f: "Was gibt der Code aus?", c: ["string eingabe = \"42\";", "int zahl = int.Parse(eingabe);", "Console.WriteLine(zahl + 1);"], o: ["43", "421", "42", "Fehler"], e: "int.Parse macht aus dem Text \"42\" die Zahl 42. Plus 1 ergibt 43. Ohne Parse gäbe \"42\" + 1 den Text \"421\"." },
+  { s: 2, t: "Umwandlung", f: "Was gibt der Code aus?", c: ["double d = 9.99;", "int i = (int)d;", "Console.WriteLine(i);"], o: ["9", "10", "9.99", "Fehler"], e: "Der Cast (int) schneidet die Nachkommastellen ab, er rundet nicht." },
+  { s: 3, t: "Umwandlung", f: "Was gibt der Code aus?", c: ["bool ok = int.TryParse(\"abc\", out int z);", "Console.WriteLine($\"{ok} {z}\");"], o: ["False 0", "True 0", "False abc", "Laufzeitfehler (FormatException)"], e: "TryParse wirft keinen Fehler. Klappt die Umwandlung nicht, liefert es false und setzt z auf 0." },
+
+  // ---------- Neu: Schleifen ----------
+  { s: 1, t: "Schleifen", f: "Was gibt der Code aus?", c: ["int i = 0;", "while (i < 3)", "{", "    Console.Write(i);", "    i++;", "}"], o: ["012", "123", "0123", "01"], e: "while prüft vor jedem Durchlauf. Bei i = 3 ist i < 3 false, die Schleife endet." },
+  { s: 1, t: "Schleifen", f: "Was gibt der Code aus?", c: ["int x = 10;", "do", "{", "    Console.Write(\"A\");", "} while (x < 5);"], o: ["A", "nichts", "AAAA … (endlos)", "Fehler"], e: "do-while prüft erst am Ende. Der Rumpf läuft deshalb mindestens einmal, auch wenn die Bedingung nie stimmt." },
+  { s: 1, t: "Schleifen", f: "Was gibt der Code aus?", c: ["int[] z = { 1, 2, 3 };", "int s = 0;", "foreach (int n in z)", "    s += n;", "Console.WriteLine(s);"], o: ["6", "3", "123", "0"], e: "foreach geht jedes Element einmal durch: 0 + 1 + 2 + 3 = 6." },
+  { s: 1, t: "Schleifen", f: "Was gibt der Code aus?", c: ["for (int i = 0; i < 5; i++)", "{", "    if (i == 3) break;", "    Console.Write(i);", "}"], o: ["012", "0124", "01234", "0123"], e: "break beendet die ganze Schleife sofort, sobald i 3 ist." },
+  { s: 2, t: "Schleifen", f: "Was gibt der Code aus?", c: ["for (int i = 0; i < 5; i++)", "{", "    if (i == 2) continue;", "    Console.Write(i);", "}"], o: ["0134", "01", "01234", "234"], e: "continue überspringt nur den Rest dieses Durchlaufs, dann geht es mit i = 3 weiter." },
+  { s: 2, t: "Schleifen", f: "Was gibt der Code aus?", c: ["int s = 0;", "for (int i = 1; i <= 4; i++)", "    s += i;", "Console.WriteLine(s);"], o: ["10", "6", "4", "1234"], e: "1 + 2 + 3 + 4 = 10. Wegen <= läuft die Schleife auch für i = 4." },
+  { s: 3, t: "Schleifen", f: "Was gibt der Code aus?", c: ["int z = 0;", "for (int i = 0; i < 3; i++)", "    for (int j = 0; j < 2; j++)", "        z++;", "Console.WriteLine(z);"], o: ["6", "5", "3", "2"], e: "Die innere Schleife läuft 2-mal für jeden der 3 äußeren Durchläufe: 3 · 2 = 6." },
+
+  // ---------- Neu: Strings, Arrays, Listen ----------
+  { s: 1, t: "Strings", f: "Was gibt der Code aus?", c: ["string s = \"Hallo\";", "Console.WriteLine(s.Length);"], o: ["5", "4", "6", "Hallo"], e: "Length ist die Anzahl der Zeichen: H-a-l-l-o = 5." },
+  { s: 1, t: "Strings", f: "Was gibt der Code aus?", c: ["Console.WriteLine(\"Hallo\".ToUpper());"], o: ["HALLO", "hallo", "Hallo", "H"], e: "ToUpper liefert den Text in Großbuchstaben." },
+  { s: 2, t: "Strings", f: "Was gibt der Code aus?", c: ["string s = \"Fachinformatiker\";", "Console.WriteLine(s.Substring(0, 4));"], o: ["Fach", "Fac", "Fachi", "ach"], e: "Substring(start, länge): ab Index 0 genau 4 Zeichen." },
+  { s: 2, t: "Strings", f: "Was gibt der Code aus?", c: ["Console.WriteLine(\"Hallo\".IndexOf('l'));"], o: ["2", "3", "1", "-1"], e: "IndexOf liefert die Position des ersten Treffers. Gezählt wird ab 0: H=0, a=1, l=2." },
+  { s: 2, t: "Strings", f: "Was gibt der Code aus?", c: ["string a = \"Test\";", "a.ToUpper();", "Console.WriteLine(a);"], o: ["Test", "TEST", "test", "Fehler"], e: "Strings sind unveränderlich. ToUpper liefert einen neuen Text, der hier nicht gespeichert wird. Richtig wäre a = a.ToUpper();" },
+  { s: 3, t: "Strings", f: "Was gibt der Code aus?", c: ["string a = \"Hi\";", "string b = \"Hi\";", "Console.WriteLine(a == b);"], o: ["True", "False", "Fehler", "Hi"], e: "Bei string vergleicht == in C# den Inhalt, nicht die Adresse im Speicher." },
+  { s: 1, t: "Arrays", f: "Was gibt der Code aus?", c: ["int[] a = new int[3];", "Console.WriteLine(a.Length);"], o: ["3", "2", "0", "4"], e: "new int[3] legt ein Array mit 3 Plätzen an (Index 0 bis 2)." },
+  { s: 2, t: "Arrays", f: "Was gibt der Code aus?", c: ["int[] a = new int[3];", "Console.WriteLine(a[0]);"], o: ["0", "null", "Fehler", "3"], e: "Ein neues int-Array ist mit dem Standardwert 0 gefüllt." },
+  { s: 2, t: "Arrays", f: "Was passiert hier?", c: ["int[] a = { 1, 2, 3 };", "Console.WriteLine(a[3]);"], o: ["Laufzeitfehler (IndexOutOfRangeException)", "3", "0", "Kompilierfehler"], e: "Die Indizes gehen von 0 bis 2. a[3] gibt es nicht, das merkt das Programm erst beim Ausführen." },
+  { s: 1, t: "Listen", f: "Was gibt der Code aus?", c: ["var l = new List<int> { 5, 7 };", "l.Add(9);", "Console.WriteLine(l[2]);"], o: ["9", "7", "5", "Fehler"], e: "Add hängt hinten an: [5, 7, 9]. Index 2 ist das dritte Element." },
+  { s: 2, t: "Listen", f: "Was gibt der Code aus?", c: ["var l = new List<string> { \"a\", \"b\", \"c\" };", "l.Remove(\"b\");", "Console.WriteLine(string.Join(\",\", l));"], o: ["a,c", "a,b,c", "b", "c"], e: "Remove entfernt das Element \"b\". string.Join setzt den Rest mit Komma zusammen." },
+  { s: 2, t: "Listen", f: "Wann nimmt man eher eine List<T> als ein Array?", o: ["Wenn sich die Anzahl der Elemente ändert", "Wenn man nur Zahlen speichern will", "Wenn die Größe fest ist", "Eine List kann man nicht mit foreach durchlaufen"], e: "Ein Array hat eine feste Größe. Eine List wächst und schrumpft mit Add und Remove." },
+
+  // ---------- Neu: Methoden und Parameter ----------
+  { s: 1, t: "Unterprogramme", f: "Was gibt der Code aus?", c: ["static int Doppelt(int x)", "{", "    return x * 2;", "}", "", "Console.WriteLine(Doppelt(Doppelt(3)));"], o: ["12", "6", "9", "Fehler"], e: "Innen zuerst: Doppelt(3) = 6, dann Doppelt(6) = 12." },
+  { s: 1, t: "Unterprogramme", f: "Wie heißt die 3 im Aufruf Quadrat(3)?", o: ["Argument", "Rückgabewert", "Feld", "Konstruktor"], e: "Beim Aufruf übergibt man Argumente. In der Methode heißen die Platzhalter dafür Parameter." },
+  { s: 1, t: "return", f: "Was gibt der Code aus?", c: ["static bool IstGerade(int n)", "{", "    return n % 2 == 0;", "}", "", "Console.WriteLine(IstGerade(7));"], o: ["False", "True", "1", "7"], e: "7 % 2 ist 1, also ist n % 2 == 0 false. return gibt diesen bool-Wert zurück." },
+  { s: 2, t: "Parameter", f: "Was gibt der Code aus?", c: ["static void Verdopple(ref int x) { x *= 2; }", "", "int z = 4;", "Verdopple(ref z);", "Console.WriteLine(z);"], o: ["8", "4", "16", "Fehler"], e: "Mit ref arbeitet die Methode mit der Originalvariable statt mit einer Kopie. z wird also wirklich verdoppelt." },
+  { s: 3, t: "Parameter", f: "Was gibt der Code aus?", c: ["static void Teile(int a, int b, out int q, out int r)", "{", "    q = a / b;", "    r = a % b;", "}", "", "Teile(17, 5, out int q, out int r);", "Console.WriteLine($\"{q} {r}\");"], o: ["3 2", "3 0", "2 3", "3.4 0"], e: "Mit out kann eine Methode mehrere Ergebnisse liefern: 17 / 5 = 3 Rest 2." },
+  { s: 1, t: "Überladung", f: "Welche zwei Methoden sind eine gültige Überladung?", o: ["void Druck(int x) und void Druck(string x)", "void Druck(int x) und int Druck(int y)", "void Druck(int x) und void Druck(int zahl)", "int Druck() und void Druck()"], e: "Überladungen brauchen unterschiedliche Parameter (hier int und string). Andere Namen oder Rückgabetypen reichen nicht." },
+  { s: 1, t: "Standardparameter", f: "Was gibt der Code aus?", c: ["static void Gruss(string name, string gruss = \"Hallo\")", "    => Console.WriteLine($\"{gruss} {name}\");", "", "Gruss(\"Ben\", \"Moin\");"], o: ["Moin Ben", "Hallo Ben", "Ben Moin", "Fehler"], e: "Wer ein Argument angibt, überschreibt den Standardwert. Hier wird \"Moin\" statt \"Hallo\" benutzt." },
+
+  // ---------- Neu: Klassen, Konstruktor, static, Properties ----------
+  { s: 1, t: "Konstruktor", f: "Was macht new in new Auto(\"VW\")?", o: ["Es erzeugt ein neues Objekt und ruft den Konstruktor auf", "Es erzeugt eine neue Klasse", "Es löscht ein altes Objekt", "Es kopiert eine Variable"], e: "new reserviert Speicher für ein Objekt und ruft den passenden Konstruktor auf." },
+  { s: 1, t: "Konstruktor", f: "Was passiert, wenn man in einer Klasse gar keinen Konstruktor schreibt?", o: ["C# erzeugt automatisch einen leeren Standardkonstruktor", "Man kann keine Objekte erzeugen", "Kompilierfehler", "Die Klasse wird automatisch static"], e: "Ohne eigenen Konstruktor gibt es einen unsichtbaren parameterlosen Konstruktor. Sobald man selbst einen schreibt, fällt er weg." },
+  { s: 2, t: "Konstruktor", f: "Was gibt der Code aus?", c: ["class Kreis", "{", "    public double R;", "    public Kreis() { R = 1; }", "    public Kreis(double r) { R = r; }", "}", "", "var k = new Kreis();", "Console.WriteLine(k.R);"], o: ["1", "0", "Fehler", "null"], e: "Konstruktoren kann man überladen. new Kreis() ohne Argument nimmt den parameterlosen, der R auf 1 setzt." },
+  { s: 1, t: "static", f: "Warum kann man Math.Max(3, 8) aufrufen, ohne vorher new Math() zu schreiben?", o: ["Weil Max eine statische Methode ist", "Weil Math eine Variable ist", "Weil Max void ist", "Das geht nicht, es fehlt new"], e: "Statische Methoden gehören zur Klasse selbst. Man ruft sie über den Klassennamen auf." },
+  { s: 3, t: "static", f: "Was passiert beim letzten Befehl?", c: ["class Spiel { public static int Highscore; }", "", "Spiel a = new Spiel();", "Console.WriteLine(a.Highscore);"], o: ["Kompilierfehler: static-Felder spricht man über den Klassennamen an", "Es wird 0 ausgegeben", "Laufzeitfehler", "Es wird null ausgegeben"], e: "In C# geht ein statisches Feld nur über die Klasse: Spiel.Highscore, nicht über ein Objekt." },
+  { s: 1, t: "Property", f: "Welche Property kann man von außen nur lesen?", o: ["public int Alter { get; }", "public int Alter { get; set; }", "public int Alter;", "public int Alter { set; }"], e: "Ohne set gibt es keinen Schreibzugriff von außen. Den Wert setzt man dann im Konstruktor." },
+  { s: 2, t: "Property", f: "Was gibt der Code aus?", c: ["class Person", "{", "    public string Vor { get; set; } = \"Ada\";", "    public string Nach { get; set; } = \"Lovelace\";", "    public string Voll => Vor + \" \" + Nach;", "}", "", "Console.WriteLine(new Person().Voll);"], o: ["Ada Lovelace", "AdaLovelace", "Voll", "Fehler"], e: "Voll ist eine berechnete Property (nur get). Sie setzt beim Lesen Vor und Nach mit Leerzeichen zusammen." },
+  { s: 2, t: "Property", f: "Was ist der Vorteil einer Property mit Prüfung im set gegenüber einem public-Feld?", o: ["Man kann ungültige Werte abfangen (Kapselung)", "Sie ist schneller", "Sie braucht keinen Speicher", "Sie ist automatisch static"], e: "Im set kann man prüfen, bevor man speichert, z. B. kein negatives Alter. Ein public-Feld nimmt jeden Wert an." },
+  { s: 3, t: "Property", f: "Was gibt der Code aus?", c: ["class Person", "{", "    private int _alter;", "    public int Alter", "    {", "        get => _alter;", "        set { if (value >= 0) _alter = value; }", "    }", "}", "", "var p = new Person();", "p.Alter = 20;", "p.Alter = -5;", "Console.WriteLine(p.Alter);"], o: ["20", "-5", "0", "Fehler"], e: "Der set ignoriert -5, weil value < 0 ist. Es bleibt der letzte gültige Wert 20." },
+
+  // ---------- Neu: Vererbung und mehr ----------
+  { s: 1, t: "Vererbung", f: "Was bedeutet class Katze : Tier?", o: ["Katze erbt von Tier", "Tier erbt von Katze", "Katze ist ein Objekt von Tier", "Katze und Tier sind dieselbe Klasse"], e: "Hinter dem Doppelpunkt steht die Basisklasse. Katze bekommt alles Öffentliche von Tier und kann mehr." },
+  { s: 2, t: "Vererbung", f: "Was gibt der Code aus?", c: ["class A { public A() { Console.Write(\"A\"); } }", "class B : A { public B() { Console.Write(\"B\"); } }", "", "new B();"], o: ["AB", "B", "BA", "A"], e: "Beim Erzeugen läuft zuerst der Konstruktor der Basisklasse, dann der eigene." },
+  { s: 3, t: "Vererbung", f: "Was stimmt über eine abstract class?", o: ["Man kann von ihr kein Objekt erzeugen, nur von abgeleiteten Klassen", "Sie darf keine Methoden haben", "Sie ist automatisch static", "Von ihr kann man nicht erben"], e: "Eine abstrakte Klasse ist eine Vorlage. new Tier() geht nicht, new Hund() (abgeleitet) schon." },
+  { s: 2, t: "Interface", f: "Was legt ein Interface fest?", o: ["Welche Methoden und Properties eine Klasse anbieten muss", "Den fertigen Code aller Methoden", "Wie viele Objekte es geben darf", "Welche Farbe die Oberfläche hat"], e: "Ein Interface ist ein Vertrag: Wer es implementiert, muss die Mitglieder umsetzen." },
+  { s: 2, t: "Exceptions", f: "Was gibt der Code aus?", c: ["try", "{", "    int x = int.Parse(\"abc\");", "    Console.Write(\"A\");", "}", "catch (FormatException)", "{", "    Console.Write(\"B\");", "}", "finally", "{", "    Console.Write(\"C\");", "}"], o: ["BC", "AC", "ABC", "B"], e: "Parse wirft einen Fehler, also wird A übersprungen und catch gibt B aus. finally läuft immer: C." },
+  { s: 1, t: "Exceptions", f: "Wozu dient der finally-Block?", o: ["Sein Code läuft immer, egal ob ein Fehler auftrat", "Er läuft nur, wenn ein Fehler auftrat", "Er beendet das Programm", "Er fängt alle Fehler ab"], e: "finally nutzt man zum Aufräumen, z. B. eine Datei schließen. Er läuft mit und ohne Fehler." },
+  { s: 3, t: "Enum", f: "Was gibt der Code aus?", c: ["enum Ampel { Rot, Gelb, Gruen }", "", "Console.WriteLine((int)Ampel.Gruen);"], o: ["2", "3", "Gruen", "1"], e: "Enum-Werte werden ab 0 durchnummeriert: Rot = 0, Gelb = 1, Gruen = 2." },
+  { s: 3, t: "Objekte", f: "Was gibt der Code aus?", c: ["struct P { public int X; }", "", "P a = new P();", "P b = a;", "b.X = 5;", "Console.WriteLine(a.X);"], o: ["0", "5", "Fehler", "null"], e: "struct ist ein Werttyp: b = a kopiert die Daten. Bei einer class zeigten beide auf dasselbe Objekt (dann wäre es 5)." },
 ];
 
 const STUFEN = { leicht: { bis: 1, punkte: 10 }, mittel: { bis: 2, punkte: 15 }, schwer: { bis: 3, punkte: 20 } };
@@ -95,10 +170,25 @@ const mische = (a) => {
   return a;
 };
 
+// Themen zum gezielten Üben (fasst die Stichworte der Fragen zusammen)
+export const THEMEN = [
+  { id: "grundlagen", name: "Grundlagen", t: ["Variablen", "Datentypen", "Operatoren", "Logik", "Bedingungen", "switch", "Umwandlung", "Konstanten"] },
+  { id: "schleifen", name: "Schleifen", t: ["Schleifen"] },
+  { id: "strings", name: "Strings, Arrays, Listen", t: ["Strings", "Arrays", "Listen"] },
+  { id: "methoden", name: "Methoden und return", t: ["Methoden", "Unterprogramme", "return", "Parameter"] },
+  { id: "ueberladung", name: "Signatur, Überladung, Standardparameter", t: ["Signatur", "Überladung", "Standardparameter"] },
+  { id: "klassen", name: "Klassen und Konstruktor", t: ["Konstruktor", "Objekte", "Zugriff", "Null"] },
+  { id: "static", name: "static", t: ["static"] },
+  { id: "property", name: "Properties", t: ["Property"] },
+  { id: "oop", name: "Vererbung, Interface, Fehler", t: ["Vererbung", "Interface", "Exceptions", "Enum"] },
+];
+
 export function start({ dom, stufe, status, nachricht, ergebnis }) {
   const S = STUFEN[stufe] || STUFEN.mittel;
-  const pool = FRAGEN.filter((f) => f.s <= S.bis);
+  const alle = FRAGEN.filter((f) => f.s <= S.bis);
+  let pool = alle;
   let stapel = [];
+  const themen = THEMEN.map((t) => ({ id: t.id, name: t.name, anzahl: alle.filter((f) => t.t.includes(f.t)).length })).filter((t) => t.anzahl > 0);
   return quizSpiel({
     ohneZeit: stufe === "leicht",
     dom,
@@ -106,12 +196,22 @@ export function start({ dom, stufe, status, nachricht, ergebnis }) {
     nachricht,
     ergebnis,
     titel: "C#-Code",
-    intro: `${pool.length} Fragen zu Variablen, Konstruktoren, static, Properties, Methoden mit return, Überladung und Standardparametern. Lies den Code genau. Bei einem Fehler hält die Zeit an, bis du auf „Weiter“ tippst.`,
+    intro: `${alle.length} Fragen zu Grundlagen, Schleifen, Strings, Methoden, Konstruktoren, static, Properties, Überladung, Standardparametern und Vererbung. Lies den Code genau. ${stufe === "leicht" ? "Nach jeder Antwort gibt es eine Erklärung, und am Ende kannst du deine Fehler wiederholen." : "Bei einem Fehler hält die Zeit an, bis du auf „Weiter“ tippst."}`,
     sekunden: 120,
     weiterKnopf: true,
     punkteJe: S.punkte,
+    // jede Frage einmal pro Runde; sind alle durch, endet die Runde
+    anzahl: () => pool.length,
+    themen,
+    thema(id) {
+      const t = THEMEN.find((x) => x.id === id);
+      pool = t ? alle.filter((f) => t.t.includes(f.t)) : alle;
+    },
+    neueRunde() {
+      stapel = mische([...pool]);
+    },
     naechste() {
-      if (!stapel.length) stapel = mische([...pool]);
+      if (!stapel.length) return null;
       const f = stapel.pop();
       const reihenfolge = mische([0, 1, 2, 3]);
       return {
