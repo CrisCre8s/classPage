@@ -115,8 +115,13 @@ export function start({ dom, stufe, status, nachricht, ergebnis }) {
     intro: `${liste.length} Aufgaben für Linux, Windows, Git und Docker. Du weißt nicht weiter? Deck den Hinweis auf, dann gibt es nur die halben Punkte.`,
     sekunden: 90,
     punkteJe: STUFEN[stufe] || STUFEN.mittel,
+    // jeder Befehl einmal pro Runde; sind alle durch, endet die Runde
+    anzahl: liste.length,
+    neueRunde() {
+      stapel = mische([...liste]);
+    },
     naechste() {
-      if (!stapel.length) stapel = mische([...liste]);
+      if (!stapel.length) return null;
       const b = stapel.pop();
       const andere = b.loesungen.slice(1);
       return {

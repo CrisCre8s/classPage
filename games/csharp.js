@@ -110,8 +110,13 @@ export function start({ dom, stufe, status, nachricht, ergebnis }) {
     sekunden: 120,
     weiterKnopf: true,
     punkteJe: S.punkte,
+    // jede Frage einmal pro Runde; sind alle durch, endet die Runde
+    anzahl: pool.length,
+    neueRunde() {
+      stapel = mische([...pool]);
+    },
     naechste() {
-      if (!stapel.length) stapel = mische([...pool]);
+      if (!stapel.length) return null;
       const f = stapel.pop();
       const reihenfolge = mische([0, 1, 2, 3]);
       return {

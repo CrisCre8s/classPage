@@ -2386,10 +2386,23 @@ body.game-on .stage.vollbild[data-game] {
   background: var(--raised);
 }
 
-.quiz-option:hover,
 .quiz-option:focus-visible {
   border-color: var(--brand-line);
   outline: none;
+}
+/* Hover nur mit echter Maus: auf dem Handy bleibt der Rahmen sonst an der Stelle des Fingers hängen */
+@media (hover: hover) {
+  .quiz-option:hover {
+    border-color: var(--brand-line);
+  }
+}
+.quiz-frage:focus {
+  outline: none;
+}
+.quiz-fortschritt {
+  font-size: 13px;
+  color: var(--muted);
+  white-space: nowrap;
 }
 
 .quiz-option.ok {

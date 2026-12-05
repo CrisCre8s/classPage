@@ -30,8 +30,10 @@ export const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "
  *    freitext?: bool (normale Tastatur, keine Großbuchstaben), hinweis?: text (aufdeckbar, halbe Punkte) }
  * weiterKnopf: bei falscher Antwort hält die Zeit an, die Lösung bleibt stehen, weiter geht es erst mit „Weiter“
  * ohneZeit: Übungsmodus (leicht) – keine Uhr, beenden per Knopf, kein Eintrag in die Bestenliste
+ * neueRunde: wird bei jedem Start aufgerufen (z. B. Fragenstapel neu mischen)
+ * anzahl: feste Zahl an Fragen pro Runde. Liefert naechste() null, sind alle Fragen durch und die Runde endet.
  */
-export function quizSpiel({ dom, status, nachricht, ergebnis, titel, intro, sekunden, punkteJe, naechste, weiterKnopf = false, ohneZeit = false }) {
+export function quizSpiel({ dom, status, nachricht, ergebnis, titel, intro, sekunden, punkteJe, naechste, weiterKnopf = false, ohneZeit = false, neueRunde = null, anzahl = 0 }) {
   // im Übungsmodus bleibt die Lösung nach einem Fehler stehen, bis man „Weiter“ drückt
   if (ohneZeit) weiterKnopf = true;
   const grob = window.matchMedia("(pointer: coarse)").matches; // Touch: eigenes Ziffernfeld statt Handytastatur
@@ -39,9 +41,10 @@ export function quizSpiel({ dom, status, nachricht, ergebnis, titel, intro, seku
     <div class="quiz">
       <div class="quiz-top">
         <div class="quiz-zeit" aria-hidden="true"><span></span></div>
+        <span class="quiz-fortschritt num" hidden></span>
         <span class="quiz-serie num"></span>
       </div>
-      <div class="quiz-frage" aria-live="polite"></div>
+      <div class="quiz-frage" aria-live="polite" tabindex="-1"></div>
       <form class="quiz-form" autocomplete="off">
         <input class="quiz-input num" type="text" spellcheck="false" autocapitalize="characters" autocorrect="off" aria-label="Antwort" ${grob ? "readonly" : ""} />
         <button class="btn quiz-pruefen" type="submit">Prüfen</button>
@@ -64,6 +67,8 @@ export function quizSpiel({ dom, status, nachricht, ergebnis, titel, intro, seku
   const pad = el(".quiz-pad");
   const balken = el(".quiz-zeit span");
   const serieEl = el(".quiz-serie");
+  const fortschrittEl = el(".quiz-fortschritt");
+  fortschrittEl.hidden = !anzahl;
   const hilfe = el(".quiz-hilfe");
   const hinweisBtn = el(".quiz-hinweis-btn");
   const hinweisEl = el(".quiz-hinweis");
@@ -100,8 +105,13 @@ export function quizSpiel({ dom, status, nachricht, ergebnis, titel, intro, seku
       `<button type="button" class="quiz-taste quiz-ok" data-t="ok">OK</button>`;
   }
 
+  let nummer = 0;
   function zeigeFrage() {
     frage = naechste();
+    // alle Fragen der Runde beantwortet: Ende statt von vorn
+    if (!frage) return fertig(true);
+    nummer++;
+    if (anzahl) fortschrittEl.textContent = `Frage ${nummer} von ${anzahl}`;
     frageEl.innerHTML = frage.frage;
     feedback.textContent = "";
     feedback.className = "quiz-feedback";
@@ -115,7 +125,9 @@ export function quizSpiel({ dom, status, nachricht, ergebnis, titel, intro, seku
       pad.hidden = true;
       optionen.hidden = false;
       optionen.innerHTML = frage.optionen.map((o, i) => `<button type="button" class="quiz-option" data-i="${i}"><span class="num">${i + 1}</span>${esc(o)}</button>`).join("");
-      optionen.querySelector("button")?.focus({ preventScroll: true });
+      // Fokus auf die Frage statt auf die erste Antwort: sonst trägt die erste Antwort
+      // der neuen Frage einen Rahmen, als wäre sie schon ausgewählt (Tasten 1–4 gehen trotzdem)
+      if (document.activeElement && dom.contains(document.activeElement)) frageEl.focus({ preventScroll: true });
     } else {
       form.hidden = false;
       optionen.hidden = true;
@@ -182,7 +194,8 @@ export function quizSpiel({ dom, status, nachricht, ergebnis, titel, intro, seku
     raf = requestAnimationFrame(tick);
   }
 
-  function fertig() {
+  function fertig(alleGeschafft = false) {
+    if (!laeuft) return;
     laeuft = false;
     cancelAnimationFrame(raf);
     const quote = gesamt ? Math.round((richtig / gesamt) * 100) : 0;
@@ -192,7 +205,7 @@ export function quizSpiel({ dom, status, nachricht, ergebnis, titel, intro, seku
       .map((f) => `<li><span class="quiz-auswertung-frage">${f.frage}</span><span>deine Antwort <span class="num">${esc(f.eingabe)}</span> · richtig <strong class="num">${esc(f.loesung)}</strong></span></li>`)
       .join("");
     nachricht(`
-      <p class="big">${ohneZeit ? "Übung beendet" : "Zeit um!"}</p>
+      <p class="big">${alleGeschafft ? "Alle Fragen geschafft!" : ohneZeit ? "Übung beendet" : "Zeit um!"}</p>
       <p>${punkte} Punkte · ${richtig} von ${gesamt} richtig (${quote} %)${hinweise ? ` · ${hinweise} ${hinweise === 1 ? "Hinweis" : "Hinweise"} genutzt` : ""}${neu ? " · neuer Highscore!" : ""}</p>
       ${ohneZeit ? `<p class="small">Übungsrunde ohne Zeit – zählt nicht für die Bestenliste.</p>` : ""}
       ${liste ? `<div class="quiz-auswertung"><p class="small">Zum Nachlernen:</p><ul>${liste}</ul></div>` : ""}
@@ -213,6 +226,8 @@ export function quizSpiel({ dom, status, nachricht, ergebnis, titel, intro, seku
     sperre = false;
     angehalten = 0;
     laeuft = true;
+    nummer = 0;
+    neueRunde?.();
     nachricht(null);
     zeigeStatus();
     zeigeFrage();
