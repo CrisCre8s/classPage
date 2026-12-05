@@ -31,9 +31,13 @@ export const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "
  * weiterKnopf: bei falscher Antwort hält die Zeit an, die Lösung bleibt stehen, weiter geht es erst mit „Weiter“
  * ohneZeit: Übungsmodus (leicht) – keine Uhr, beenden per Knopf, kein Eintrag in die Bestenliste
  * neueRunde: wird bei jedem Start aufgerufen (z. B. Fragenstapel neu mischen)
- * anzahl: feste Zahl an Fragen pro Runde. Liefert naechste() null, sind alle Fragen durch und die Runde endet.
+ * anzahl: feste Zahl an Fragen pro Runde (Zahl oder Funktion). Liefert naechste() null, endet die Runde.
+ * themen: [{ id, name, anzahl }] – Themen zum gezielten Üben auf dem Startbildschirm; thema(id) wird vor dem Start gerufen
+ *
+ * Übungsmodus (leicht): Erklärung auch nach richtigen Antworten, und vor dem Ende kann man
+ * die falsch beantworteten Fragen so lange wiederholen, bis alle sitzen.
  */
-export function quizSpiel({ dom, status, nachricht, ergebnis, titel, intro, sekunden, punkteJe, naechste, weiterKnopf = false, ohneZeit = false, neueRunde = null, anzahl = 0 }) {
+export function quizSpiel({ dom, status, nachricht, ergebnis, titel, intro, sekunden, punkteJe, naechste, weiterKnopf = false, ohneZeit = false, neueRunde = null, anzahl = 0, themen = null, thema = null }) {
   // im Übungsmodus bleibt die Lösung nach einem Fehler stehen, bis man „Weiter“ drückt
   if (ohneZeit) weiterKnopf = true;
   const grob = window.matchMedia("(pointer: coarse)").matches; // Touch: eigenes Ziffernfeld statt Handytastatur
@@ -68,7 +72,7 @@ export function quizSpiel({ dom, status, nachricht, ergebnis, titel, intro, seku
   const balken = el(".quiz-zeit span");
   const serieEl = el(".quiz-serie");
   const fortschrittEl = el(".quiz-fortschritt");
-  fortschrittEl.hidden = !anzahl;
+  const gesamtZahl = () => (typeof anzahl === "function" ? anzahl() : anzahl);
   const hilfe = el(".quiz-hilfe");
   const hinweisBtn = el(".quiz-hinweis-btn");
   const hinweisEl = el(".quiz-hinweis");
@@ -106,12 +110,35 @@ export function quizSpiel({ dom, status, nachricht, ergebnis, titel, intro, seku
   }
 
   let nummer = 0;
+  // Wiederholung der Fehler (nur Übungsmodus)
+  let offen = []; // falsch beantwortete Fragen, die noch nicht wiederholt wurden
+  let wiederholung = null; // { schlange, start, richtig }
+  // Antworten neu mischen, damit man sich nicht die Position merkt
+  function neuGemischt(f) {
+    if (!f.optionen) return f;
+    const idx = f.optionen.map((_, i) => i);
+    for (let i = idx.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [idx[i], idx[j]] = [idx[j], idx[i]];
+    }
+    return { ...f, optionen: idx.map((i) => f.optionen[i]), richtigIndex: idx.indexOf(f.richtigIndex) };
+  }
   function zeigeFrage() {
-    frage = naechste();
-    // alle Fragen der Runde beantwortet: Ende statt von vorn
-    if (!frage) return fertig(true);
-    nummer++;
-    if (anzahl) fortschrittEl.textContent = `Frage ${nummer} von ${anzahl}`;
+    if (wiederholung) {
+      frage = wiederholung.schlange.shift();
+      if (!frage) return fertig(true);
+      frage = neuGemischt(frage);
+      fortschrittEl.hidden = false;
+      fortschrittEl.textContent = `Wiederholung · noch ${wiederholung.schlange.length + 1}`;
+    } else {
+      frage = naechste();
+      // alle Fragen der Runde beantwortet: Ende statt von vorn
+      if (!frage) return fertig(true);
+      nummer++;
+      const n = gesamtZahl();
+      fortschrittEl.hidden = !n;
+      if (n) fortschrittEl.textContent = `Frage ${nummer} von ${n}`;
+    }
     frageEl.innerHTML = frage.frage;
     feedback.textContent = "";
     feedback.className = "quiz-feedback";
@@ -145,8 +172,9 @@ export function quizSpiel({ dom, status, nachricht, ergebnis, titel, intro, seku
   function antworte(eingabe, optionIndex) {
     if (!laeuft || sperre) return;
     const ok = frage.optionen ? optionIndex === frage.richtigIndex : frage.pruefe(eingabe);
-    gesamt++;
     sperre = true;
+    if (wiederholung) return antworteWiederholung(ok, optionIndex);
+    gesamt++;
     if (ok) {
       richtig++;
       serie++;
@@ -156,6 +184,7 @@ export function quizSpiel({ dom, status, nachricht, ergebnis, titel, intro, seku
       feedback.className = "quiz-feedback ok";
     } else {
       serie = 0;
+      if (ohneZeit) offen.push(frage);
       fehler.push({ frage: frage.frage, loesung: frage.loesung, eingabe: frage.optionen ? frage.optionen[optionIndex] ?? "–" : eingabe || "–" });
       feedback.innerHTML = `Richtig wäre: <strong class="num">${esc(frage.loesung)}</strong>${frage.erklaerung ? `<span class="quiz-erkl">${frage.erklaerung}</span>` : ""}`;
       feedback.className = "quiz-feedback falsch";
@@ -168,21 +197,48 @@ export function quizSpiel({ dom, status, nachricht, ergebnis, titel, intro, seku
     }
     hinweisBtn.hidden = true;
     zeigeStatus();
-    if (!ok && weiterKnopf) {
-      // Zeit anhalten, bis man die Lösung gelesen hat
-      angehalten = performance.now();
-      feedback.insertAdjacentHTML("beforeend", `<span class="quiz-weiter-zeile">${ohneZeit ? "" : `<span class="quiz-pause">Zeit angehalten</span>`}<button class="btn quiz-weiter" type="button">Weiter <span class="quiz-taste-hinweis">Enter</span></button></span>`);
-      const knopf = feedback.querySelector(".quiz-weiter");
-      knopf.addEventListener("click", weiter);
-      knopf.focus({ preventScroll: true });
-      // am Handy liegen Erklärung und Knopf oft unter dem sichtbaren Bereich
-      feedback.scrollIntoView({ block: "end", behavior: "smooth" });
-      return;
+    // Übungsmodus: auch nach richtigen Antworten die Erklärung zeigen, damit man das Warum mitnimmt
+    if (ok && ohneZeit && frage.erklaerung) {
+      feedback.insertAdjacentHTML("beforeend", `<span class="quiz-erkl">${frage.erklaerung}</span>`);
+      return warteAufWeiter(false);
     }
+    if (!ok && weiterKnopf) return warteAufWeiter(!ohneZeit);
     setTimeout(() => {
       sperre = false;
       if (laeuft) zeigeFrage();
     }, ok ? 450 : frage.erklaerung ? 2600 : 1600);
+  }
+
+  function warteAufWeiter(zeitHinweis) {
+    angehalten = performance.now();
+    feedback.insertAdjacentHTML("beforeend", `<span class="quiz-weiter-zeile">${zeitHinweis ? `<span class="quiz-pause">Zeit angehalten</span>` : ""}<button class="btn quiz-weiter" type="button">Weiter <span class="quiz-taste-hinweis">Enter</span></button></span>`);
+    const knopf = feedback.querySelector(".quiz-weiter");
+    knopf.addEventListener("click", weiter);
+    knopf.focus({ preventScroll: true });
+    // am Handy liegen Erklärung und Knopf oft unter dem sichtbaren Bereich
+    feedback.scrollIntoView({ block: "end", behavior: "smooth" });
+  }
+
+  function antworteWiederholung(ok, optionIndex) {
+    if (ok) {
+      wiederholung.richtig++;
+      feedback.textContent = "Richtig – sitzt jetzt!";
+      feedback.className = "quiz-feedback ok";
+    } else {
+      // kommt später noch einmal
+      wiederholung.schlange.push(frage);
+      feedback.innerHTML = `Noch nicht. Richtig wäre: <strong class="num">${esc(frage.loesung)}</strong> – die Frage kommt gleich noch einmal.`;
+      feedback.className = "quiz-feedback falsch";
+    }
+    if (frage.erklaerung) feedback.insertAdjacentHTML("beforeend", `<span class="quiz-erkl">${frage.erklaerung}</span>`);
+    if (frage.optionen) {
+      optionen.querySelectorAll(".quiz-option").forEach((b, i) => {
+        if (i === frage.richtigIndex) b.classList.add("ok");
+        else if (i === optionIndex) b.classList.add("falsch");
+      });
+    }
+    hinweisBtn.hidden = true;
+    warteAufWeiter(false);
   }
 
   function tick() {
@@ -194,8 +250,40 @@ export function quizSpiel({ dom, status, nachricht, ergebnis, titel, intro, seku
     raf = requestAnimationFrame(tick);
   }
 
-  function fertig(alleGeschafft = false) {
+  // Übungsmodus: vor dem Ende anbieten, die Fehler noch einmal richtig zu beantworten
+  function angebotWiederholen() {
+    laeuft = false;
+    const n = offen.length;
+    nachricht(`
+      <p class="big">Fast geschafft!</p>
+      <p>${richtig} von ${gesamt} richtig. ${n === 1 ? "Eine Frage war" : `${n} Fragen waren`} noch falsch.</p>
+      <p>Beantworte ${n === 1 ? "sie" : "sie"} jetzt noch einmal richtig, bevor du aufhörst. Was du wieder falsch hast, kommt so lange zurück, bis es sitzt.</p>
+      <p><button class="btn" type="button" data-wdh>Fehler wiederholen</button> <button class="more" type="button" data-auswertung>Lieber jetzt beenden</button></p>`);
+    const m = document.getElementById("stage-msg");
+    m.querySelector("[data-wdh]").addEventListener("click", (e) => {
+      e.stopPropagation();
+      wiederholung = { schlange: offen.slice(), start: offen.length, richtig: 0 };
+      offen = [];
+      laeuft = true;
+      sperre = false;
+      angehalten = 0;
+      nachricht(null);
+      zeigeFrage();
+    });
+    m.querySelector("[data-auswertung]").addEventListener("click", (e) => {
+      e.stopPropagation();
+      laeuft = true;
+      offen = [];
+      fertig(false, true);
+    });
+  }
+
+  function fertig(alleGeschafft = false, ohneAngebot = false) {
     if (!laeuft) return;
+    if (ohneZeit && !wiederholung && offen.length && !ohneAngebot) return angebotWiederholen();
+    const wdh = wiederholung;
+    wiederholung = null;
+    offen = [];
     laeuft = false;
     cancelAnimationFrame(raf);
     const quote = gesamt ? Math.round((richtig / gesamt) * 100) : 0;
@@ -205,8 +293,9 @@ export function quizSpiel({ dom, status, nachricht, ergebnis, titel, intro, seku
       .map((f) => `<li><span class="quiz-auswertung-frage">${f.frage}</span><span>deine Antwort <span class="num">${esc(f.eingabe)}</span> · richtig <strong class="num">${esc(f.loesung)}</strong></span></li>`)
       .join("");
     nachricht(`
-      <p class="big">${alleGeschafft ? "Alle Fragen geschafft!" : ohneZeit ? "Übung beendet" : "Zeit um!"}</p>
+      <p class="big">${wdh && !wdh.schlange.length ? "Alle Fehler ausgebessert!" : alleGeschafft ? "Alle Fragen geschafft!" : ohneZeit ? "Übung beendet" : "Zeit um!"}</p>
       <p>${punkte} Punkte · ${richtig} von ${gesamt} richtig (${quote} %)${hinweise ? ` · ${hinweise} ${hinweise === 1 ? "Hinweis" : "Hinweise"} genutzt` : ""}${neu ? " · neuer Highscore!" : ""}</p>
+      ${wdh ? `<p>Wiederholung: ${wdh.start} ${wdh.start === 1 ? "Fehler" : "Fehler"} ${wdh.schlange.length ? `– ${wdh.schlange.length} ${wdh.schlange.length === 1 ? "sitzt" : "sitzen"} noch nicht` : "– jetzt alle richtig beantwortet ✓"}</p>` : ""}
       ${ohneZeit ? `<p class="small">Übungsrunde ohne Zeit – zählt nicht für die Bestenliste.</p>` : ""}
       ${liste ? `<div class="quiz-auswertung"><p class="small">Zum Nachlernen:</p><ul>${liste}</ul></div>` : ""}
       <p><button class="btn" type="button" data-neu>Nochmal</button></p>`);
@@ -227,6 +316,8 @@ export function quizSpiel({ dom, status, nachricht, ergebnis, titel, intro, seku
     angehalten = 0;
     laeuft = true;
     nummer = 0;
+    offen = [];
+    wiederholung = null;
     neueRunde?.();
     nachricht(null);
     zeigeStatus();
@@ -288,11 +379,22 @@ export function quizSpiel({ dom, status, nachricht, ergebnis, titel, intro, seku
   msg.addEventListener("click", onMsg);
 
   status(titel);
-  nachricht(`<p class="big">${esc(titel)}</p><p>${intro}</p><p class="small">${ohneZeit ? "Übungsmodus ohne Zeit – in Ruhe üben, beenden, wann du willst" : `${sekunden} Sekunden`} · Klick zum Start</p><p><button class="btn" type="button" data-start>Los geht's</button></p>`);
+  const themenHtml = themen?.length
+    ? `<div class="quiz-themen"><p class="small">Oder gezielt ein Thema üben:</p><div class="quiz-themen-liste">${themen.map((t) => `<button type="button" class="quiz-thema" data-thema="${esc(t.id)}">${esc(t.name)} <span class="num">${t.anzahl}</span></button>`).join("")}</div></div>`
+    : "";
+  nachricht(`<p class="big">${esc(titel)}</p><p>${intro}</p><p class="small">${ohneZeit ? "Übungsmodus ohne Zeit – in Ruhe üben, beenden, wann du willst" : `${sekunden} Sekunden`} · Klick zum Start</p><p><button class="btn" type="button" data-start>${themen?.length ? "Alle Themen" : "Los geht's"}</button></p>${themenHtml}`);
   document.querySelector("#stage-msg [data-start]")?.addEventListener("click", (e) => {
     e.stopPropagation();
+    thema?.(null);
     los();
   });
+  document.querySelectorAll("#stage-msg [data-thema]").forEach((b) =>
+    b.addEventListener("click", (e) => {
+      e.stopPropagation();
+      thema?.(b.dataset.thema);
+      los();
+    }),
+  );
 
   return {
     pause() {},

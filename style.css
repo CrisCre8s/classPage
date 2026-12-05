@@ -6569,3 +6569,42 @@ body.game-on .stage[data-game="skate"] .game-dom {
     animation: none;
   }
 }
+
+/* Lernspiele: Themen zum gezielten Üben auf dem Startbildschirm */
+.quiz-themen {
+  margin-top: 18px;
+  max-width: 560px;
+}
+.quiz-themen-liste {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+.quiz-thema {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  font-size: 14px;
+  color: var(--text);
+  background: var(--raised);
+  border: 1px solid var(--raised-edge);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: border-color 0.15s var(--ease);
+}
+.quiz-thema .num {
+  font-size: 12px;
+  color: var(--muted);
+}
+.quiz-thema:focus-visible {
+  outline: 2px solid var(--brand-line);
+  outline-offset: 2px;
+}
+@media (hover: hover) {
+  .quiz-thema:hover {
+    border-color: var(--brand-line);
+  }
+}
