@@ -11,6 +11,16 @@ const sterne = (arr, pop = false) => arr.map((a, i) => stern(a, i, pop)).join(""
 const tropfen = (n) => `<span class="sk-tropfen"><i aria-hidden="true"></i>${zahl(n)}</span>`;
 const WELT_FARBEN = [["#ff2bd6", "#00e5ff", "#3a1162"], ["#39ff88", "#1de9d0", "#06303a"], ["#ff8a1f", "#ffd31a", "#4a1a0c"], ["#ffd400", "#2f6bff", "#0d1426"], ["#ff4fa0", "#ff8a3c", "#5a2a78"], ["#ff00a8", "#00ffd0", "#220040"]];
 
+const anleitung = () => `<ul class="sk-anleitung">
+  <li><b>Ollie:</b> Leertaste oder Tippen – kurz = kleiner Sprung, halten = großer Sprung</li>
+  <li><b>Am Boden:</b> → anschieben, ← bremsen</li>
+  <li><b>Tricks:</b> in der Luft Pfeiltaste oder Wischen, vor der Landung fertig werden</li>
+  <li><b>Kombi-Trick:</b> zwei Pfeile zusammen oder kurz nacheinander (Handy: schräg oder zweimal wischen)</li>
+  <li><b>Grind:</b> auf Geländer, Rohre und Kanten springen, mit ← → die Balance halten (Handy: linke/rechte Seite halten)</li>
+  <li><b>Combo:</b> Punkte multiplizieren sich, bis du wieder normal landest</li>
+  <li><b>Leuchtende Risse:</b> 8 Sekunden Parallelwelt mit doppelten Punkten</li>
+  <li><b>Pause:</b> Esc, P oder ❚❚</li>
+</ul>`;
 const trickListe = () => `<ul class="sk-tricks">${Object.values(TRICKS)
   .map((t) => `<li><kbd>${t.tasten}</kbd><b>${esc(t.name)}</b><small>${t.punkte}</small></li>`)
   .join("")}</ul>`;
@@ -52,12 +62,11 @@ export function erstelleUI(wurzel, aktion) {
           <button type="button" class="sk-knopf gelb gross" data-a="karte" data-fokus>SPIELEN</button>
           <button type="button" class="sk-knopf cyan" data-a="garderobe">GARDEROBE</button>
           <button type="button" class="sk-knopf magenta" data-a="erfolge">ERFOLGE</button>
-          <button type="button" class="sk-knopf gelb" data-a="tricks">TRICKS</button>
+          <button type="button" class="sk-knopf gelb" data-a="tricks">SO GEHT'S</button>
           <button type="button" class="sk-knopf weiss" data-a="einstellungen">EINSTELLUNGEN</button>
         </div>
         <p class="sk-konto">${tropfen(f.tropfen)} <span class="sk-sterne-ges">★ ${sterneGesamt(f)}/${LEVEL.length * 3}</span></p>
         ${f.uebernommen ? `<p class="sk-hinweis">Aus dem alten Stick-Skater übernommen: ${zahl(f.uebernommen)} Münzen → Tinten-Tropfen.</p>` : ""}
-        <p class="sk-steuer">Leertaste/Tippen = Ollie (kurz = klein, halten = hoch) · Pfeile/Wischen in der Luft = Tricks, zwei Pfeile = Kombi-Trick · beim Grinden ← → = Balance</p>
       </div>`,
     );
 
@@ -169,10 +178,12 @@ export function erstelleUI(wurzel, aktion) {
 
   ui.tricks = () =>
     setze(
-      "tricks",
+      "anleitung",
       `<div class="sk-seite schmal">
-        <header class="sk-kopf"><button type="button" class="sk-knopf klein weiss" data-a="titel">◀ ZURÜCK</button><h2>TRICKS</h2><span></span></header>
+        <header class="sk-kopf"><button type="button" class="sk-knopf klein weiss" data-a="titel">◀ ZURÜCK</button><h2>SO GEHT'S</h2><span></span></header>
         <div class="sk-einst">
+          ${anleitung()}
+          <h3 class="sk-zwischen">Tricks</h3>
           <p class="sk-trickhilfe">In der Luft: eine Pfeiltaste für einen Grundtrick. Zwei Pfeiltasten gleichzeitig (oder die zweite ganz kurz danach) machen daraus einen Kombi-Trick. Handy: wischen – schräg wischen oder zweimal schnell wischen für Kombis. Der Trick muss vor der Landung fertig sein, also lang springen (Leertaste halten) für die großen Tricks.</p>
           ${trickListe()}
         </div>
@@ -201,6 +212,7 @@ export function erstelleUI(wurzel, aktion) {
       "pause",
       `<div class="sk-box">
         <h2 class="sk-gross">PAUSE</h2>
+        <details class="sk-pausetricks"><summary>So geht's</summary>${anleitung()}</details>
         <details class="sk-pausetricks"><summary>Trickliste</summary>${trickListe()}</details>
         ${l ? `<ul class="sk-aufgliste">${l.aufgaben.map((a, i) => `<li class="${sterneVorher[i] || stand[i] ? "ok" : ""}">${stern(sterneVorher[i] || stand[i])} ${esc(a.text)}</li>`).join("")}</ul>` : ""}
         <div class="sk-menue">
