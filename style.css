@@ -4185,6 +4185,20 @@ body.game-on .stage.vollbild[data-game] {
   border-color: #fff6d0;
 }
 
+.casino-chip.casino-alles {
+  width: auto;
+  padding: 0 14px;
+  border-radius: 23px;
+  border-color: #c0485a;
+  background: radial-gradient(circle at 35% 30%, #7a2a3a, #3a1520);
+}
+
+.casino-chip.casino-alles.an {
+  color: #fff;
+  background: radial-gradient(circle at 35% 30%, #ff7a8a, #c0263c);
+  border-color: #ffd0d6;
+}
+
 .casino-chip:disabled {
   opacity: 0.35;
   cursor: not-allowed;
