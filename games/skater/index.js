@@ -12,8 +12,7 @@ import { zeichneFigur } from "./figur.js";
 import { palette } from "./welten.js";
 
 export const DOM = true;
-export const HILFE =
-  "Leertaste oder Tippen: Ollie – kurz tippen = kleiner Sprung, gedrückt halten = großer Sprung. In der Luft Pfeiltasten oder Wischen: ↑ Kickflip, ↓ Heelflip, ← 360 Shove-it, → Impossible. Zwei Pfeile zusammen oder kurz nacheinander = Kombi-Trick (z. B. ↑+← Varial Kickflip, ↓+→ Laser Flip, → → 360 Flip) – vor der Landung fertig werden! Geländer, Rohre und Kanten: draufspringen = Grind, mit ← → (Handy: linke/rechte Seite halten) die Balance halten. Combo: Punkte multiplizieren sich, bis du wieder normal landest. Leuchtende Risse: 8 Sekunden Parallelwelt mit doppelten Punkten. Am Boden: → anschieben, ← bremsen. Esc oder P: Pause.";
+export const HILFE = "Leertaste/Tippen = Ollie · Pfeile/Wischen = Tricks · Esc oder P = Pause · die ganze Anleitung steht im Spiel unter „So geht's“ und im Pausemenü";
 
 const LEER = { sprung: false, sprungNeu: false, trick: null, links: false, rechts: false };
 

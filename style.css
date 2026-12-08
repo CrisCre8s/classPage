@@ -6160,6 +6160,25 @@ body.game-on .stage[data-game="skate"] .game-dom {
 }
 .sk-tricks b { font-weight: normal; }
 .sk-tricks small { color: #6b2a8a; font-size: 13px; }
+.sk-anleitung {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 6px;
+  font: 14px/1.4 system-ui, sans-serif;
+  letter-spacing: 0;
+  color: var(--tinte);
+}
+.sk-anleitung b { font-weight: 700; }
+.sk-pausetricks .sk-anleitung { margin-top: 8px; }
+.sk-zwischen { margin: 4px 0 0; font: 24px/1 var(--comic); }
+/* Startbildschirm passt ohne Scrollen in die Spielfläche */
+.skater { container-type: size; }
+.sk-titel { gap: clamp(6px, 2.4cqh, 14px); }
+.sk-titel .sk-logo { font-size: clamp(42px, 16cqh, 92px); }
+.sk-titel .sk-menue { grid-template-columns: auto auto; gap: clamp(6px, 2cqh, 14px) 12px; }
+.sk-titel .sk-menue .gross { grid-column: 1 / -1; }
 .sk-trickhilfe { margin: 0; font: 14px/1.4 system-ui, sans-serif; letter-spacing: 0; }
 .sk-pausetricks { width: 100%; text-align: left; font-size: 18px; }
 .sk-pausetricks summary { cursor: pointer; text-align: center; }
@@ -6621,4 +6640,10 @@ body.game-on .stage[data-game="skate"] .game-dom {
   .quiz-thema:hover {
     border-color: var(--brand-line);
   }
+}
+
+@container (max-height: 440px) {
+  .sk-titel .sk-unter { display: none; }
+  .sk-titel .sk-knopf.gross { font-size: 24px; padding: 5px 18px; }
+  .sk-titel .sk-knopf { font-size: 17px; }
 }
