@@ -21,28 +21,31 @@ export function fuer(id) {
   return { DOM: true, HILFE: `${def.hilfe} · ${SPIELGELD}`, start: (opt) => start({ ...opt, id }) };
 }
 
-export const EINSAETZE = [10, 25, 50, 100, 250];
+export const EINSAETZE = [10, 25, 50, 100, 250, 500, 1000];
+export const ALLES = "alles"; // Alles oder nichts: das ganze Guthaben setzen
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
 // Einsatz-Auswahl, die jedes Spiel nutzt; merkt sich den Einsatz nur für diese Sitzung
 let letzterEinsatz = 25;
 export function einsatzWahl(el, { beiWahl } = {}) {
+  const wert = () => (letzterEinsatz === ALLES ? K.stand() : letzterEinsatz);
+  const zu = (e) => (e === ALLES ? K.stand() <= 0 : e > K.stand());
   const zeichne = () => {
     const st = K.stand();
-    if (letzterEinsatz > st) letzterEinsatz = EINSAETZE.filter((e) => e <= st).pop() || EINSAETZE[0];
-    el.innerHTML = `<span class="casino-label">Einsatz</span>${EINSAETZE.map((e) => `<button type="button" class="casino-chip${e === letzterEinsatz ? " an" : ""}" data-e="${e}" ${e > st ? "disabled" : ""}>${e}</button>`).join("")}`;
+    if (letzterEinsatz !== ALLES && letzterEinsatz > st) letzterEinsatz = EINSAETZE.filter((e) => e <= st).pop() || EINSAETZE[0];
+    el.innerHTML = `<span class="casino-label">Einsatz</span>${EINSAETZE.map((e) => `<button type="button" class="casino-chip${e === letzterEinsatz ? " an" : ""}" data-e="${e}" ${zu(e) ? "disabled" : ""}>${e}</button>`).join("")}<button type="button" class="casino-chip casino-alles${letzterEinsatz === ALLES ? " an" : ""}" data-e="${ALLES}" title="Alles oder nichts: das ganze Guthaben (${st.toLocaleString("de-DE")} H$) setzen" ${zu(ALLES) ? "disabled" : ""}>Alles</button>`;
   };
   el.classList.add("casino-einsatz");
   el.addEventListener("click", (e) => {
     const b = e.target.closest("[data-e]");
     if (!b || b.disabled) return;
-    letzterEinsatz = Number(b.dataset.e);
+    letzterEinsatz = b.dataset.e === ALLES ? ALLES : Number(b.dataset.e);
     zeichne();
-    beiWahl?.(letzterEinsatz);
+    beiWahl?.(wert());
   });
   const aus = K.beiAenderung(zeichne);
   zeichne();
-  return { wert: () => letzterEinsatz, zeichne, aus, sperre: (an) => el.querySelectorAll("button").forEach((b) => (b.disabled = an || Number(b.dataset.e) > K.stand())) };
+  return { wert, zeichne, aus, sperre: (an) => el.querySelectorAll("button").forEach((b) => (b.disabled = an || zu(b.dataset.e === ALLES ? ALLES : Number(b.dataset.e)))) };
 }
 
 function start({ dom, status, nachricht, ergebnis, id }) {
