@@ -354,6 +354,8 @@ export function start({ canvas, stufe, passeCanvas, status, nachricht, ergebnis 
 
   const aus1 = richtungsEingabe(canvas, {
     richtung(r) {
+      // In der Pause (und nach dem Ende) zählen Richtungstasten nicht
+      if (zustand === "pause" || zustand === "ende") return;
       const n = RICHTUNG[r];
       const gleich = (a, b) => a.x === b.x && a.y === b.y;
       const gegen = (a, b) => a.x === -b.x && a.y === -b.y;
