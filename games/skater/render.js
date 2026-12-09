@@ -248,7 +248,7 @@ export function erstelleRenderer(canvas, einst) {
     ebene(tile(s.welt, stil, "fern"), kx * 0.12, fernY);
     // Flackern: kurz blitzt eine Parallelwelt im Hintergrund auf
     r.flackerT -= dt;
-    if (!s.par && opt.flackern !== false) {
+    if (false) { // Weltenwechsel entfernt: kein Aufblitzen anderer Stile
       r.flackerNaechste -= dt;
       if (r.flackerNaechste <= 0) {
         r.flackerNaechste = 6 + Math.random() * 8;

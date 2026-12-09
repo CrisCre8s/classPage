@@ -18,7 +18,6 @@ const anleitung = () => `<ul class="sk-anleitung">
   <li><b>Kombi-Trick:</b> zwei Pfeile zusammen oder kurz nacheinander (Handy: schräg oder zweimal wischen)</li>
   <li><b>Grind:</b> auf Geländer, Rohre und Kanten springen, mit ← → die Balance halten (Handy: linke/rechte Seite halten)</li>
   <li><b>Combo:</b> Punkte multiplizieren sich, bis du wieder normal landest</li>
-  <li><b>Leuchtende Risse:</b> 8 Sekunden Parallelwelt mit doppelten Punkten</li>
   <li><b>Pause:</b> Esc, P oder ❚❚</li>
 </ul>`;
 const trickListe = () => `<ul class="sk-tricks">${Object.values(TRICKS)
@@ -57,7 +56,7 @@ export function erstelleUI(wurzel, aktion) {
       "titel",
       `<div class="sk-titel">
         <h2 class="sk-logo" aria-label="Stick-Skater"><span>STICK</span><span>SKATER</span></h2>
-        <p class="sk-unter">Risse in der Realität. Ein Board. Sechs Welten.</p>
+        <p class="sk-unter">Ein Strichmännchen. Ein Board. Sechs Welten.</p>
         <div class="sk-menue">
           <button type="button" class="sk-knopf gelb gross" data-a="karte" data-fokus>SPIELEN</button>
           <button type="button" class="sk-knopf cyan" data-a="garderobe">GARDEROBE</button>

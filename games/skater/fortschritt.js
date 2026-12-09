@@ -21,7 +21,7 @@ export const BOARDS = [
   { id: "neon", name: "Neon-Board", text: "Leuchtet. +25 % Trickpunkte.", preis: 400, werte: { tempo: 1, dreh: 1, punkte: 1.25, grind: 1, riss: 1 } },
   { id: "stahl", name: "Fabrik-Board", text: "Aus Stahl: schneller, dreht sich aber träger.", preis: 600, werte: { tempo: 1.12, dreh: 1.18, punkte: 1, grind: 1, riss: 1 } },
   { id: "schleim", name: "Kanal-Board", text: "Schleim-Rollen: ruhigere Grinds.", erfolg: "kanal_alle", werte: { tempo: 1, dreh: 1, punkte: 1, grind: 0.55, riss: 1 } },
-  { id: "riss", name: "Riss-Board", text: "Parallelwelt hält 50 % länger.", erfolg: "riss10", alternativ: 900, werte: { tempo: 1, dreh: 1, punkte: 1, grind: 1, riss: 1.5 } },
+  { id: "riss", name: "Glitch-Board", text: "+15 % Trickpunkte, ruhigere Grinds.", erfolg: "riss10", alternativ: 900, werte: { tempo: 1, dreh: 1, punkte: 1.15, grind: 0.85, riss: 1 } },
 ];
 
 // ---------- Erfolge ----------
@@ -31,8 +31,8 @@ export const ERFOLGE = [
   { id: "erstes", name: "Erste Ziellinie", text: "Schaff dein erstes Level", pruef: (f) => (f.stat.geschafft || 0) >= 1 },
   { id: "combo5", name: "Combo x5", text: "5 Tricks in einer Combo", pruef: (f) => (f.stat.maxCombo || 0) >= 5 },
   { id: "combo10", name: "Combo x10", text: "10 Tricks in einer Combo", pruef: (f) => (f.stat.maxCombo || 0) >= 10 },
-  { id: "riss1", name: "Durch den Riss", text: "Dein erster Dimensionssprung", pruef: (f) => (f.stat.risse || 0) >= 1 },
-  { id: "riss10", name: "10 Dimensionssprünge", text: "Schaltet Graffiti-Ninja und Riss-Board frei", pruef: (f) => (f.stat.risse || 0) >= 10 },
+  { id: "riss1", name: "Erster Grind", text: "Dein erster Grind", pruef: (f) => (f.stat.grinds || 0) >= 1 },
+  { id: "riss10", name: "Zehn Level", text: "10-mal ins Ziel gekommen (schaltet Graffiti-Ninja und Glitch-Board frei)", pruef: (f) => (f.stat.geschafft || 0) >= 10 || (f.stat.risse || 0) >= 10 },
   { id: "grind50", name: "Grind-Maschine", text: "50 Grinds", pruef: (f) => (f.stat.grinds || 0) >= 50 },
   { id: "punkte20k", name: "20.000 in einem Lauf", text: "Mindestens 20.000 Punkte in einem Level", pruef: (f) => (f.stat.bestLauf || 0) >= 20000 },
   { id: "kanal_alle", name: "Kanalratte", text: "Alle Sterne in der Kanalisation (schaltet Kanal-Board frei)", pruef: (f) => sterneIn(f, 1) >= 15 },

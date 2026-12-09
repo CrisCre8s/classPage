@@ -234,10 +234,10 @@ function baustein(st, token) {
     case "riss0": {
       const x = st.cx;
       flach(st, 460, true);
+      // Ohne Weltenwechsel: kein Riss mehr, nur ein Tropfenbogen zum Springen
       if (b === "riss") {
-        riss(st, x + 260, st.cy - 130);
         bogen(st, x + 260 - v * 0.33, st.cy, v, 3, 0, 0.12, 0.4);
-      } else riss(st, x + 260, st.cy - 46);
+      }
       break;
     }
     case "band+":
