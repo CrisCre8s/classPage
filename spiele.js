@@ -38,6 +38,7 @@ const LADER = {
   roulette: () => import("./games/casino.js").then((m) => m.fuer("roulette")),
   "casino-shop": () => import("./games/casino.js").then((m) => m.fuer("casino-shop")),
   csharp: () => import("./games/csharp.js"),
+  mongodb: () => import("./games/mongodb.js"),
   osi: () => import("./games/osi.js"),
   sql: () => import("./games/sql.js"),
   gatter: () => import("./games/gatter.js"),

@@ -42,6 +42,7 @@ const PUNKTE = {
   befehle: { minSek: 85, proSek: 30, basis: 0, max: 5000 },
   osi: { minSek: 85, proSek: 40, basis: 0, max: 5000 },
   csharp: { minSek: 115, proSek: 30, basis: 0, max: 5000 },
+  mongodb: { minSek: 115, proSek: 30, basis: 0, max: 5000 },
   gatter: { minSek: 115, proSek: 15, basis: 0, max: 3000 },
   sql: { minSek: 30, proSek: 5, basis: 0, max: 300 },
 };
