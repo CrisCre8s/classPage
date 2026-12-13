@@ -1,81 +1,75 @@
-// Lernspiele auf dem Hub: immer drei Kacheln, mit ‹ › (oder Wischen) zur nächsten Seite.
-// Beim Umblättern schaltet die Fläche wie ein alter Röhrenmonitor um.
+// Lernspiele auf dem Hub: ein Schulheft, dessen Deckel beim Klick aufklappt (die Spiele darunter haben
+// Schiebetüren). Dahinter eine kleine Auswahl; einzelne Lernspiele lassen sich hier nicht anklicken,
+// die ganze Fläche führt zur Übersicht auf /lernen.html.
 import { zeichneVorschau } from "./games/vorschau.js";
 import { KATALOG } from "./games/katalog.js";
 
-const PRO_SEITE = 3;
+const AUF_DEM_HUB = ["mongodb", "csharp", "subnetz"];
 
 export function initLernHub() {
+  const abteil = document.getElementById("lern-hub");
   const liste = document.getElementById("lern-hub-liste");
-  if (!liste) return;
+  const link = document.getElementById("lern-hub-link");
+  const auf = document.getElementById("lern-hub-auf");
+  const zu = document.getElementById("lern-hub-zu");
+  if (!abteil || !liste || !link || !auf) return;
+
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const lernspiele = KATALOG.filter((s) => s.kat === "lernen");
-  const seiten = Math.ceil(lernspiele.length / PRO_SEITE);
-  const zurueck = document.getElementById("lern-hub-zurueck");
-  const vor = document.getElementById("lern-hub-vor");
-  const anzeige = document.getElementById("lern-hub-seite");
+  const auswahl = AUF_DEM_HUB.map((id) => lernspiele.find((s) => s.id === id)).filter(Boolean);
+  // falls eins fehlt: mit den nächsten Lernspielen auffüllen
+  for (const s of lernspiele) if (auswahl.length < 3 && !auswahl.includes(s)) auswahl.push(s);
+
+  liste.innerHTML = auswahl
+    .map(
+      (s, i) => `
+    <li class="lern-kachel" style="--i: ${i}">
+      <canvas class="lern-art" data-art="${s.id}" aria-hidden="true"></canvas>
+      <span class="lern-name">${esc(s.name)}</span>
+      <span class="lern-text">${esc(s.kurz)}</span>
+    </li>`,
+    )
+    .join("");
+  const label = link.querySelector(".heft-label");
+  if (label) label.innerHTML = `Alle ${lernspiele.length} Lernspiele ansehen <svg class="i"><use href="#i-out" /></svg>`;
+  link.setAttribute("aria-label", `Zur Lernspiele-Übersicht: ${lernspiele.length} Lernspiele`);
   const zaehler = document.getElementById("lern-hub-count");
   if (zaehler) zaehler.textContent = lernspiele.length;
-  const ruhig = matchMedia("(prefers-reduced-motion: reduce)");
-  let seite = 0;
-  let laeuft = false;
+  const vorschau = () => liste.querySelectorAll("[data-art]").forEach((c) => zeichneVorschau(c, c.dataset.art));
+  vorschau();
+  document.fonts?.load('16px "Press Start 2P"').then(vorschau);
+  link.inert = true; // unter dem geschlossenen Deckel nicht per Tab erreichbar
 
-  function zeige() {
-    const teil = lernspiele.slice(seite * PRO_SEITE, seite * PRO_SEITE + PRO_SEITE);
-    liste.innerHTML = teil
-      .map(
-        (s) => `
-      <li>
-        <a class="lern-kachel" href="/lernen.html#${s.id}">
-          <canvas class="lern-art" data-art="${s.id}" aria-hidden="true"></canvas>
-          <span class="lern-name">${esc(s.name)}</span>
-          <span class="lern-text">${esc(s.kurz)}</span>
-        </a>
-      </li>`,
-      )
-      .join("");
-    liste.querySelectorAll("[data-art]").forEach((c) => zeichneVorschau(c, c.dataset.art));
-    anzeige.innerHTML = Array.from({ length: seiten }, (_, i) => `<i class="${i === seite ? "an" : ""}"></i>`).join("");
-    anzeige.setAttribute("aria-label", `Seite ${seite + 1} von ${seiten}`);
-    liste.setAttribute("aria-label", `Lernspiele ${seite * PRO_SEITE + 1} bis ${seite * PRO_SEITE + teil.length} von ${lernspiele.length}`);
-  }
+  let timer = [];
+  const spaeter = (fn, ms) => timer.push(setTimeout(fn, ms));
+  const abbrechen = () => {
+    timer.forEach(clearTimeout);
+    timer = [];
+  };
 
-  // Umschalten: Bild fällt zu einer hellen Linie zusammen, neue Kacheln „booten“ wieder auf
-  function blaettern(schritt) {
-    if (laeuft) return;
-    const neu = (seite + schritt + seiten) % seiten;
-    if (ruhig.matches) {
-      seite = neu;
-      zeige();
-      return;
-    }
-    laeuft = true;
-    liste.classList.add("kanal-aus");
-    setTimeout(() => {
-      seite = neu;
-      zeige();
-      liste.classList.remove("kanal-aus");
-      liste.classList.add("kanal-an");
-      setTimeout(() => {
-        liste.classList.remove("kanal-an");
-        laeuft = false;
-      }, 320);
-    }, 170);
-  }
-  zurueck?.addEventListener("click", () => blaettern(-1));
-  vor?.addEventListener("click", () => blaettern(1));
-
-  // Wischen auf dem Handy
-  let start = null;
-  liste.addEventListener("touchstart", (e) => (start = e.touches[0]), { passive: true });
-  liste.addEventListener("touchend", (e) => {
-    if (!start) return;
-    const dx = e.changedTouches[0].clientX - start.clientX;
-    const dy = e.changedTouches[0].clientY - start.clientY;
-    start = null;
-    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) blaettern(dx < 0 ? 1 : -1);
+  auf.addEventListener("click", () => {
+    abbrechen();
+    abteil.classList.remove("zuklappen");
+    abteil.classList.add("offen");
+    auf.setAttribute("aria-expanded", "true");
+    link.inert = false;
+    if (zu) zu.hidden = false;
+    spaeter(() => link.focus({ preventScroll: true }), 950);
   });
 
-  zeige();
-  document.fonts?.load('16px "Press Start 2P"').then(() => liste.querySelectorAll("[data-art]").forEach((c) => zeichneVorschau(c, c.dataset.art)));
+  zu?.addEventListener("click", () => {
+    abbrechen();
+    // erst gehen die Kacheln weg, dann klappt der Deckel zurück
+    abteil.classList.add("zuklappen");
+    link.inert = true;
+    zu.hidden = true;
+    spaeter(() => {
+      abteil.classList.remove("offen");
+      auf.setAttribute("aria-expanded", "false");
+    }, 200);
+    spaeter(() => {
+      abteil.classList.remove("zuklappen");
+      auf.focus({ preventScroll: true });
+    }, 1100);
+  });
 }
