@@ -6333,12 +6333,6 @@ body.game-on .stage[data-game="skate"] .game-dom {
   border-radius: var(--radius);
   transition: border-color 0.2s var(--ease), translate 0.2s var(--ease);
 }
-.lern-kachel:hover,
-.lern-kachel:focus-visible {
-  border-color: var(--brand-line);
-  translate: 0 -2px;
-  outline: none;
-}
 .lern-art {
   display: block;
   width: 100%;
@@ -6356,113 +6350,209 @@ body.game-on .stage[data-game="skate"] .game-dom {
   color: var(--muted);
 }
 
-/* Lernspiele-Karussell: drei Kacheln, Umblättern wie ein Röhrenmonitor */
-.lern-hub-buehne {
+/* Lernspiele als Schulheft: der Deckel klappt um die linke Kante auf (die Spiele haben Schiebetüren) */
+.heft-buehne {
   position: relative;
   overflow: hidden;
   border-radius: var(--radius);
+  perspective: 1200px;
 }
-.lern-hub-liste.kanal-aus {
-  animation: kanal-aus 170ms cubic-bezier(0.6, 0, 1, 1) forwards;
+.heft-innen {
+  position: relative;
+  display: block;
+  padding: 2px;
+  color: inherit;
+  text-decoration: none;
+  border-radius: var(--radius);
+  outline: none;
 }
-.lern-hub-liste.kanal-an {
-  animation: kanal-an 320ms cubic-bezier(0, 0, 0.2, 1);
+.lern-kachel {
+  height: auto;
 }
-.lern-hub-buehne:has(.kanal-an)::after {
+/* Hover und Fokus: eine Fläche über allen drei Kacheln, wie bei den Spielen */
+.heft-innen::after {
   content: "";
   position: absolute;
   inset: 0;
-  pointer-events: none;
-  background: repeating-linear-gradient(0deg, rgb(255 255 255 / 0.06) 0 1px, transparent 1px 3px);
-  animation: scan-weg 320ms linear forwards;
+  border-radius: var(--radius);
+  background: rgb(8 8 12 / 0.72);
+  box-shadow: inset 0 0 0 1px var(--brand-line);
+  opacity: 0;
+  transition: opacity 0.2s var(--ease);
 }
-@keyframes kanal-aus {
-  60% {
-    transform: scaleY(0.04);
-    filter: brightness(2.2);
-  }
-  100% {
-    transform: scale(0.2, 0.01);
-    filter: brightness(3);
-    opacity: 0;
-  }
-}
-@keyframes kanal-an {
-  0% {
-    transform: scale(0.2, 0.01);
-    filter: brightness(3);
-    opacity: 0;
-  }
-  40% {
-    transform: scaleY(0.05);
-    filter: brightness(2);
-    opacity: 1;
-  }
-  70% {
-    transform: none;
-    filter: brightness(1.3);
-  }
-  100% {
-    transform: none;
-    filter: none;
-  }
-}
-@keyframes scan-weg {
-  to {
-    opacity: 0;
-  }
-}
-.lern-hub-nav {
-  display: flex;
+.heft-label {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  left: 50%;
+  display: inline-flex;
   align-items: center;
-  justify-content: center;
-  gap: 14px;
-  margin-top: 14px;
+  gap: 10px;
+  height: 52px;
+  padding: 0 24px;
+  border-radius: 999px;
+  background: var(--text);
+  color: var(--ground);
+  font-size: 17px;
+  font-weight: 600;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translate(-50%, -50%) translateY(6px);
+  transition: opacity 0.2s var(--ease), transform 0.25s var(--ease);
+  pointer-events: none;
 }
-.lern-pfeil {
-  display: grid;
-  place-items: center;
-  width: 38px;
-  height: 38px;
-  color: var(--text);
-  background: var(--raised);
-  border: 1px solid var(--raised-edge);
-  border-radius: 50%;
-  cursor: pointer;
-  transition: border-color 0.15s var(--ease), background 0.15s var(--ease);
-}
-.lern-pfeil .i {
+.heft-label svg.i {
   width: 18px;
   height: 18px;
-  transform: rotate(90deg);
 }
-.lern-pfeil.vor .i {
-  transform: rotate(-90deg);
+.heft-innen:hover::after,
+.heft-innen:focus-visible::after,
+.heft-innen:hover .heft-label,
+.heft-innen:focus-visible .heft-label {
+  opacity: 1;
 }
-.lern-pfeil:hover {
-  border-color: var(--brand-line);
+.heft-innen:hover .heft-label,
+.heft-innen:focus-visible .heft-label {
+  transform: translate(-50%, -50%);
 }
-.lern-pfeil:active {
-  background: var(--control);
+
+/* Der Deckel */
+.heft-deckel {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  transform-origin: left center;
+  transform-style: preserve-3d;
+  transition: transform 0.9s cubic-bezier(0.55, 0, 0.25, 1);
 }
-.lern-pfeil:focus-visible {
-  outline: 2px solid var(--brand-line);
-  outline-offset: 3px;
+.heft-vorne,
+.heft-hinten {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  border-radius: var(--radius);
 }
-.lern-seiten {
+.heft-vorne {
   display: flex;
-  gap: 5px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  /* Heftrücken links, Karton mit feiner Faser */
+  background:
+    linear-gradient(90deg, #1f3a63 0 22px, #2b4d80 22px 24px, transparent 24px),
+    repeating-linear-gradient(115deg, rgb(255 255 255 / 0.025) 0 2px, transparent 2px 7px),
+    #315a92;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08);
 }
-.lern-seiten i {
-  width: 18px;
-  height: 4px;
-  border-radius: 1px;
-  background: var(--control);
-  transition: background 0.2s var(--ease), width 0.2s var(--ease);
+.heft-etikett {
+  display: grid;
+  gap: 2px;
+  min-width: min(320px, 70%);
+  padding: 14px 22px 12px;
+  color: #23262e;
+  background: repeating-linear-gradient(180deg, #fbfaf6 0 25px, #c9d6ea 25px 26px);
+  border-radius: 4px;
+  box-shadow: 0 2px 0 rgb(0 0 0 / 0.25);
+  rotate: -1.5deg;
 }
-.lern-seiten i.an {
-  width: 28px;
-  background: var(--brand-line);
+.heft-etikett b {
+  font-size: 26px;
+  line-height: 32px;
+}
+.heft-etikett span {
+  font-size: 14px;
+  line-height: 25px;
+  color: #4a5160;
+}
+.heft-hinweis {
+  font-size: 14px;
+  color: rgb(255 255 255 / 0.78);
+}
+/* Innenseite des Deckels: liniertes Papier, sichtbar während er umklappt */
+.heft-hinten {
+  transform: rotateY(180deg);
+  background: repeating-linear-gradient(180deg, #f3f1ea 0 23px, #b9c8e2 23px 24px);
+}
+.heft-auf {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  cursor: pointer;
+}
+.heft-auf:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -4px;
+}
+.heft-auf-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+/* Vorgeschmack: beim Drüberfahren hebt sich der Deckel ein Stück */
+.lern-hub:not(.offen) .heft-buehne:hover .heft-deckel {
+  transform: rotateY(-12deg);
+}
+.lern-hub.offen .heft-deckel {
+  transform: rotateY(-180deg);
+}
+.lern-hub.offen .heft-auf {
+  display: none;
+}
+/* Kacheln erscheinen nacheinander, sobald der Deckel umgeschlagen ist */
+.lern-hub:not(.offen) .lern-hub-liste li {
+  opacity: 0;
+}
+.lern-hub.offen .lern-hub-liste li {
+  animation: heft-rein 0.5s var(--ease) both;
+  animation-delay: calc(0.45s + var(--i, 0) * 70ms);
+}
+.lern-hub.zuklappen .lern-hub-liste li {
+  animation: raus 0.2s ease-in both;
+}
+.lern-hub .lern-hub-zu {
+  margin-left: 20px;
+}
+@keyframes heft-rein {
+  from {
+    opacity: 0;
+    transform: translateX(-14px) rotate(-1deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (max-width: 760px) {
+  .heft-label {
+    position: static;
+    display: flex;
+    justify-content: center;
+    width: 100%;
+    height: 46px;
+    margin-top: 10px;
+    font-size: 15px;
+    opacity: 1;
+    transform: none;
+  }
+  .heft-innen:hover .heft-label,
+  .heft-innen:focus-visible .heft-label {
+    transform: none;
+  }
+  .heft-innen::after {
+    display: none;
+  }
+  .lern-hub.offen .panel-head .more:not(.lern-hub-zu) {
+    display: none;
+  }
+  .lern-hub .lern-hub-zu {
+    margin-left: auto;
+  }
+  .heft-etikett b {
+    font-size: 21px;
+  }
 }
 @media (max-width: 560px) {
   .lern-hub-liste {
@@ -6597,8 +6687,18 @@ body.game-on .stage[data-game="skate"] .game-dom {
   .lader-zellen i:nth-child(-n + 4) {
     background: rgb(212 184 255 / 0.5);
   }
-  .lern-hub-liste.kanal-aus,
-  .lern-hub-liste.kanal-an {
+  .heft-deckel {
+    transition: opacity 0.2s linear;
+  }
+  .lern-hub:not(.offen) .heft-buehne:hover .heft-deckel {
+    transform: none;
+  }
+  .lern-hub.offen .heft-deckel {
+    transform: none;
+    opacity: 0;
+    visibility: hidden;
+  }
+  .lern-hub.offen .lern-hub-liste li {
     animation: none;
   }
 }
