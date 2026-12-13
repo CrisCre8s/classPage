@@ -291,6 +291,7 @@ export function zeichneVorschau(canvas, spiel) {
   if (spiel === "befehle") textBild("WELCHER BEFEHL?", "Pfad ausgeben", "pwd");
   if (spiel === "ports") textBild("WELCHER DIENST?", "PORT 22", "SSH");
   if (spiel === "csharp") textBild("C# · PROPERTY", "{ get; set; }", "static int n;");
+  if (spiel === "mongodb") textBild("MONGODB · FIND", "{ alter: { $gt: 18 } }", "$set · $inc");
   if (spiel === "sql") textBild("SQL-SPRINT", "SELECT name", "FROM kunden");
   if (spiel === "osi") {
     // sieben Schichten, eine Karte schwebt auf Schicht 3

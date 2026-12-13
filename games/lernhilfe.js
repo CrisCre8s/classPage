@@ -375,12 +375,67 @@ function memory() {
     .join("");
 }
 
+// ---------- MongoDB ----------
+function mongodb() {
+  return [
+    block(
+      "Datenbanksysteme (Folien)",
+      `<p><b>Key-Value:</b> „key“ : „value“-Paare wie ein Python-Dictionary, Werte mit unterschiedlichen Datentypen, Index nur über den Key.<br><b>Column:</b> spaltenorientiert gespeichert, eine Spalte mit einem Lesevorgang → schnell für Statistiken.<br><b>Dokumentorientiert:</b> Key-Value-Paare in Dokumenten, jedes mit eindeutigem Schlüssel, in Collections organisiert, ähnlich JSON, schemafrei.<br><b>Graph:</b> Knoten (Entitäten), Kanten (Beziehungen, gerichtet oder ungerichtet), Eigenschaften.<br><b>Relational:</b> Tabellen mit fester Spaltenzahl (festes Schema), verbunden über Primär- und Fremdschlüssel.</p>`,
+    ),
+    block(
+      "Relational ↔ dokumentorientiert",
+      `<p>Datenbank ↔ Datenbank · Tabellen ↔ Collections · Datensätze ↔ Documents · festes Schema ↔ schemalos.</p><p class="lh-klein">Grenzen von MongoDB: Dokument höchstens 16 MiB, Verschachtelung höchstens 100, Sortierung nach höchstens 32 Keys. Dokumente je Collection und Collections je Datenbank sind unbegrenzt.</p>`,
+    ),
+    block(
+      "Datenbanken und Collections",
+      bsp([
+        "show dbs                      // alle Datenbanken",
+        "use schule                    // wechseln (legt beim ersten Speichern an)",
+        "show collections",
+        "db.createCollection(\"kunden\")",
+        "db.schueler.insertOne({ name: \"Ali\", alter: 19 })",
+        "db.schueler.insertMany([{ name: \"Mia\" }, { name: \"Tom\" }])",
+        "db.schueler.deleteOne({ name: \"Ali\" })",
+        "db.schueler.deleteMany({})    // alle Dokumente löschen",
+        "db.kunden.drop()              // ganze Collection löschen",
+      ]),
+    ),
+    block(
+      "Abfragen",
+      `${bsp([
+        "db.schueler.find()                           // alle",
+        "db.schueler.findOne({ name: \"Mia\" })",
+        "db.schueler.find({ alter: { $gt: 18 } })     // $gt $gte $lt $lte $ne",
+        "db.kunden.find({ ort: { $in: [\"Gera\", \"Jena\"] } })",
+        "db.kunden.find({ $or: [{ ort: \"Gera\" }, { alter: { $lt: 30 } }] })",
+        "db.kunden.find({ \"adresse.ort\": \"Gera\" })  // eingebettet",
+        "db.schueler.find({}, { name: 1, _id: 0 })    // Projektion",
+        "db.schueler.find().sort({ punkte: -1 }).skip(10).limit(3)",
+        "db.schueler.countDocuments({ klasse: \"FI24\" })",
+      ])}<p class="lh-klein">Mehrere Felder im Filter sind UND-verknüpft. sort: 1 = aufsteigend, -1 = absteigend.</p>`,
+    ),
+    block(
+      "Updates",
+      bsp([
+        "db.schueler.updateOne({ name: \"Ali\" }, { $set: { alter: 20 } })",
+        "db.schueler.updateMany({ klasse: \"FI24\" }, { $inc: { punkte: 5 } })",
+        "db.kunden.updateOne({ name: \"Mia\" }, { $unset: { telefon: \"\" } })",
+        "db.schueler.updateOne({ name: \"Ali\" }, { $push: { faecher: \"Sport\" } })",
+        "db.schueler.updateOne({ name: \"Ali\" }, { $pull: { faecher: \"Sport\" } })",
+        "db.kunden.updateOne({ name: \"Ben\" }, { $set: { ort: \"Jena\" } }, { upsert: true })",
+        "db.schueler.replaceOne({ name: \"Ali\" }, { name: \"Ali\", alter: 20 })  // ersetzt alles außer _id",
+      ]),
+    ),
+  ].join("");
+}
+
 export const LERNHILFE = {
   binaer: { titel: "So rechnest du um", inhalt: binaer },
   subnetz: { titel: "So berechnest du Subnetze", inhalt: subnetz },
   befehle: { titel: "Alle Befehle im Überblick", inhalt: befehle },
   ports: { titel: "Alle Ports im Überblick", inhalt: ports },
   csharp: { titel: "C#-Grundlagen zum Nachlesen", inhalt: csharp },
+  mongodb: { titel: "MongoDB zum Nachlesen", inhalt: mongodb },
   osi: { titel: "Das OSI-Modell", inhalt: osi },
   sql: { titel: "SQL-Abfragen im Überblick", inhalt: sql },
   gatter: { titel: "Logikgatter und Wahrheitstabellen", inhalt: gatter },
