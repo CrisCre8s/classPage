@@ -3,5 +3,7 @@
   { "datum": "2026-12-14", "fach": "Programmieren (C#)", "thema": "Konstruktor aufrufen · Klassenvariablen und static · Properties mit get; set; · Unterprogramme (Methoden) · Überladung · Standardparameter",
     "hinweise": ["Der Rückgabewert gehört nicht zur Signatur", "return gibt einen Wert zurück und beendet die Methode", "~klassenname() -> ist destruktor"] },
   { "datum": "2026-12-15", "fach": "Datenbanken: MongoDB (Groß M)", "thema": "MongoDB-Abfragen · Updates · Datenbanken · Inhalt der Folien" },
-  { "datum": "2026-12-18", "fach": "Englisch", "thema": "Buch · Tafelbild" }
+  { "datum": "2026-12-18", "fach": "Englisch", "thema": "Buch · Tafelbild" },
+  { "datum": "2027-02-08", "fach": "Deutsch", "thema": "Geschäftsbriefe aller Art",
+    "hinweise": ["Wahrscheinlich: Anfrage, Mahnung, Mängelrüge, Kündigung, Beschwerde, Bewerbungsschreiben"] }
 ]
