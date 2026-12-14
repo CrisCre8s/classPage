@@ -16,7 +16,7 @@ const ZEILEN = [
   [["", "netz = "], ["s", "\"10.4.77.9/26\""], ["", "  "], ["k", "// → 10.4.77.0"]],
   [["w", "public static "], ["", "int Doppelt(int x) => x * "], ["n", "2"], ["", ";"]],
   [["", "git commit -m "], ["s", "\"LK bestanden\""]],
-  [["k", "// Klick zum Öffnen"], ["cursor", ""]],
+  [["", "Lernen();"], ["cursor", ""]],
 ];
 
 export function initLernHub() {
@@ -59,7 +59,10 @@ export function initLernHub() {
       `<div class="code-zeile" style="--z: ${i}; --r: ${n - 1 - i}"><span class="code-nr">${i + 1}</span><code>${teile
         .map(([k, t]) => (k === "cursor" ? `<i class="code-cursor"></i>` : k ? `<span class="c-${k}">${esc(t)}</span>` : esc(t)))
         .join("")}</code></div>`,
-  ).join("");
+  ).join("") +
+    // gut sichtbarer Knopf über dem Code, damit klar ist: das hier lässt sich öffnen
+    `<span class="code-knopf"><svg class="i" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>Lernspiele öffnen</span>
+    <span class="code-unter">${lernspiele.length} Lernspiele · Quiz, Rechnen, Code</span>`;
   link.inert = true; // unter dem Cover nicht per Tab erreichbar
 
   let timer = [];
