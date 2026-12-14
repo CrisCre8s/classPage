@@ -6466,9 +6466,69 @@ body.game-on .stage[data-game="skate"] .game-dom {
   background: var(--brand-line);
   animation: blink 1.1s steps(2) infinite;
 }
-/* Vorgeschmack: beim Drüberfahren wird die letzte Zeile markiert wie die aktive Editorzeile */
-.lern-hub:not(.offen) .lern-buehne:hover .code-zeile:last-child {
-  background: #161b26;
+/* Der Code liegt gedämpft im Hintergrund, davor ein klarer Knopf: die Fläche soll nach „anklicken“ aussehen */
+.code-deckel::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: radial-gradient(ellipse 55% 70% at 50% 50%, rgb(13 16 23 / 0.92), rgb(13 16 23 / 0.35));
+  transition: background 0.25s var(--ease);
+}
+.code-knopf {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  left: 50%;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 52px;
+  padding: 0 26px 0 20px;
+  border-radius: 999px;
+  background: var(--text);
+  color: var(--ground);
+  font-size: 17px;
+  font-weight: 600;
+  white-space: nowrap;
+  transform: translate(-50%, -62%);
+  box-shadow: 0 0 0 6px rgb(212 184 255 / 0.12), 0 10px 30px rgb(0 0 0 / 0.45);
+  transition: transform 0.2s var(--ease), box-shadow 0.2s var(--ease), opacity 0.15s linear;
+}
+.code-knopf .i {
+  width: 18px;
+  height: 18px;
+}
+.code-unter {
+  position: absolute;
+  z-index: 2;
+  top: calc(50% + 34px);
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 14px;
+  color: var(--muted);
+  transition: opacity 0.15s linear;
+}
+.lern-hub:not(.offen) .lern-buehne:hover .code-knopf,
+.lern-auf:focus-visible ~ .code-deckel .code-knopf {
+  transform: translate(-50%, -62%) scale(1.04);
+  box-shadow: 0 0 0 8px rgb(212 184 255 / 0.22), 0 12px 34px rgb(0 0 0 / 0.5);
+}
+.lern-hub:not(.offen) .lern-buehne:hover .code-deckel::before {
+  background: radial-gradient(ellipse 55% 70% at 50% 50%, rgb(13 16 23 / 0.85), rgb(13 16 23 / 0.15));
+}
+.lern-hub:not(.offen) .lern-buehne:active .code-knopf {
+  transform: translate(-50%, -62%) scale(0.98);
+}
+/* beim Öffnen verschwinden Knopf und Abdunklung sofort, dann wird der Code gelöscht */
+.lern-hub.offen .code-knopf,
+.lern-hub.offen .code-unter,
+.lern-hub.offen .code-deckel::before {
+  opacity: 0;
+}
+.lern-hub.offen .code-deckel::before {
+  transition: opacity 0.15s linear;
 }
 .lern-auf {
   position: absolute;
@@ -6493,11 +6553,11 @@ body.game-on .stage[data-game="skate"] .game-dom {
 /* Öffnen: von oben nach unten wird jede Zeile von rechts nach links weggelöscht, dann ist der Streifen frei */
 .lern-hub.offen .code-zeile code {
   animation: code-loeschen 0.24s steps(10, end) both;
-  animation-delay: calc(var(--z) * 55ms);
+  animation-delay: calc(0.12s + var(--z) * 55ms);
 }
 .lern-hub.offen .code-zeile {
   animation: code-zeile-weg 0.1s linear both;
-  animation-delay: calc(var(--z) * 55ms + 0.22s);
+  animation-delay: calc(0.34s + var(--z) * 55ms);
 }
 /* Zuklappen: von unten nach oben erscheinen die Zeilen wieder und tippen sich ein */
 .lern-hub.zuklappen:not(.offen) .code-zeile {
@@ -6569,6 +6629,24 @@ body.game-on .stage[data-game="skate"] .game-dom {
   }
   .code-nr {
     width: 26px;
+  }
+  .code-knopf {
+    height: 44px;
+    padding: 0 20px 0 16px;
+    font-size: 15px;
+  }
+  .code-unter {
+    display: none;
+  }
+  .code-knopf {
+    transform: translate(-50%, -50%);
+  }
+  .lern-hub:not(.offen) .lern-buehne:hover .code-knopf,
+  .lern-auf:focus-visible ~ .code-deckel .code-knopf {
+    transform: translate(-50%, -50%) scale(1.04);
+  }
+  .lern-hub:not(.offen) .lern-buehne:active .code-knopf {
+    transform: translate(-50%, -50%) scale(0.98);
   }
 }
 @media (max-width: 560px) {
