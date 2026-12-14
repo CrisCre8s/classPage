@@ -8,7 +8,26 @@ export const HILFE = "Antwort antippen oder Taste 1–4 · Leicht: ohne Zeit, Er
 
 const code = (zeilen) => `<pre class="quiz-code">${esc(zeilen.join("\n"))}</pre>`;
 // { s: Stufe 1–3, t: Thema, f: Frage, c: Code (Zeilen), o: Optionen (erste = richtig), e: Erklärung }
+// Richtig/Falsch-Aussage statt Optionen: { a: Aussage, rf: true|false }
 export const FRAGEN = [
+  // ---------- LK-Übung: Teil 1 find() (Collection books) ----------
+  { s: 1, t: "LK", f: "Ermitteln Sie alle Documents, die im Attribut 'genres' den Wert 'fantasy' enthalten.", o: ["db.books.find({ genres: \"fantasy\" })", "db.books.find({ genres: [\"fantasy\"] })", "db.books.find({ \"fantasy\": genres })", "db.books.find({ genres: { $ne: \"fantasy\" } })"], e: "genres ist ein Array. Ein einfacher Vergleich { genres: \"fantasy\" } findet alle Documents, deren Array den Wert enthält. Mit [\"fantasy\"] würde nur ein Array gefunden, das genau aus diesem einen Wert besteht." },
+  { s: 1, t: "LK", f: "Ermitteln Sie alle Documents, die im Attribut 'author' den Wert 'mg' oder 'MG' enthalten.", o: ["db.books.find({ author: { $regex: \"mg\", $options: \"i\" } })", "db.books.find({ author: \"mg\" })", "db.books.find({ author: { $in: [\"mg\"] } })", "db.books.find({ author: /mg/ })"], e: "„Enthalten“ heißt: irgendwo im Text, also ein regulärer Ausdruck. Die Option \"i\" ignoriert Groß- und Kleinschreibung, damit werden mg und MG gefunden. Kurz geht auch { author: /mg/i }. Ohne i (nur /mg/) fehlt MG." },
+  { s: 1, t: "LK", f: "Ermitteln Sie alle Documents, die im Attribut 'genres' sowohl 'fantasy' als auch 'dystopian' enthalten, absteigend sortiert nach 'title'.", o: ["db.books.find({ genres: { $all: [\"fantasy\", \"dystopian\"] } }).sort({ title: -1 })", "db.books.find({ genres: { $in: [\"fantasy\", \"dystopian\"] } }).sort({ title: -1 })", "db.books.find({ genres: { $all: [\"fantasy\", \"dystopian\"] } }).sort({ title: 1 })", "db.books.find({ genres: \"fantasy\", genres: \"dystopian\" }).sort({ title: -1 })"], e: "$all verlangt, dass alle Werte im Array vorkommen (sowohl … als auch). $in würde schon einen der beiden reichen lassen. Absteigend = -1." },
+  { s: 1, t: "LK", f: "Ermitteln Sie alle Documents, die im Attribut 'count' des Attributs 'stock' einen Wert ≤ 8 enthalten, absteigend nach 'count'. Nur 'title', 'author' und 'stock' anzeigen.", o: ["db.books.find({ \"stock.count\": { $lte: 8 } }, { title: 1, author: 1, stock: 1 }).sort({ \"stock.count\": -1 })", "db.books.find({ \"stock.count\": { $lt: 8 } }, { title: 1, author: 1, stock: 1 }).sort({ \"stock.count\": -1 })", "db.books.find({ stock: { count: { $lte: 8 } } }, { title: 1, author: 1, stock: 1 }).sort({ count: -1 })", "db.books.find({ \"stock.count\": { $lte: 8 } }).sort({ \"stock.count\": -1 }).limit(3)"], e: "count liegt im eingebetteten Dokument stock, also Punkt-Schreibweise \"stock.count\" in Anführungszeichen, auch beim Sortieren. Kleiner gleich = $lte. Das zweite Argument von find ist die Projektion. _id wird dabei zusätzlich angezeigt, außer man schreibt _id: 0." },
+
+  // ---------- LK-Übung: Teil 2 (Aufgaben aus dem Test) ----------
+  { s: 1, t: "LK", f: "Aufgabe 1 – Einschränkungen von MongoDB. Richtig oder falsch?", a: "Die Tabellen dürfen beliebig viele Datensätze enthalten", rf: false, e: "MongoDB kennt keine Tabellen und Datensätze, sondern Collections und Documents. Unbegrenzt ist die Anzahl der Documents je Collection. Die Aussage benutzt die Begriffe der relationalen DB, deshalb falsch." },
+  { s: 1, t: "LK", f: "Aufgabe 1 – Einschränkungen von MongoDB. Richtig oder falsch?", a: "Die Anzahl der Collections ist auf 32 beschränkt", rf: false, e: "Die Anzahl der Collections je Datenbank ist nicht begrenzt. 32 ist die maximale Anzahl Keys beim Sortieren." },
+  { s: 1, t: "LK", f: "Aufgabe 1 – Einschränkungen von MongoDB. Richtig oder falsch?", a: "Die Dokumentgröße ist auf 16 MiB beschränkt", rf: true, e: "Richtig: Ein Document darf höchstens 16 MiB groß sein." },
+  { s: 1, t: "LK", f: "Aufgabe 1 – Einschränkungen von MongoDB. Richtig oder falsch?", a: "Dokumenten ist standardmäßig kein festgelegtes Schema zugeordnet", rf: true, e: "Richtig: MongoDB ist schemafrei, jedes Document kann einen anderen Aufbau haben." },
+  { s: 1, t: "LK", f: "Aufgabe 3 – Welcher dieser Datenbanktypen wurde im Unterricht besprochen?", o: ["Dokumentorientierte Datenbanken", "Serielle Datenbanken", "Sandbanken", "Tabellenkalkulationen"], e: "Besprochen wurden Key-Value-, Column-, dokumentorientierte, Graph- und relationale Datenbanken. Serielle Datenbanken und Sandbanken sind falsch." },
+  { s: 1, t: "LK", f: "Aufgabe 3 – Welcher dieser Datenbanktypen wurde im Unterricht besprochen?", o: ["Relationale Datenbanken", "Serielle Datenbanken", "Sandbanken", "Lineare Datenbanken"], e: "Richtig sind in der Aufgabe dokumentorientierte und relationale Datenbanken. Serielle Datenbanken und Sandbanken sind Fallen." },
+  { s: 1, t: "LK", f: "Aufgabe 4 – Relationale Datenbanken. Richtig oder falsch?", a: "Dokumente haben keinen festen Aufbau", rf: false, e: "Das gilt für dokumentorientierte Datenbanken. Relationale haben ein festes Schema und keine Dokumente." },
+  { s: 1, t: "LK", f: "Aufgabe 4 – Relationale Datenbanken. Richtig oder falsch?", a: "Collections können beliebig viele Documents enthalten", rf: false, e: "Collections und Documents gibt es in dokumentorientierten Datenbanken. Relationale haben Tabellen und Datensätze." },
+  { s: 1, t: "LK", f: "Aufgabe 4 – Relationale Datenbanken. Richtig oder falsch?", a: "Spalten wird ein Datentyp zugeordnet", rf: true, e: "Richtig: Beim festen Schema hat jede Spalte einen festen Datentyp." },
+  { s: 1, t: "LK", f: "Aufgabe 4 – Relationale Datenbanken. Richtig oder falsch?", a: "Tabellen haben eine feste Anzahl Spalten", rf: true, e: "Richtig: feste Anzahl Spalten, dynamische Anzahl Zeilen (festes Schema)." },
+  { s: 1, t: "LK", f: "Aufgabe 4 – Relationale Datenbanken. Richtig oder falsch?", a: "Tabellen werden mittels Fremd- und Primärschlüssel verknüpft", rf: true, e: "Richtig: Die Tabellen sind logisch über Fremd- und Primärschlüssel verbunden." },
   // ---------- Inhalt der Folien ----------
   { s: 1, t: "Folien", f: "Welche fünf Arten von Datenbanksystemen stehen auf den Folien?", o: ["Key-Value, Column, dokumentorientiert, Graph, relational", "SQL, NoSQL, Excel, CSV, JSON", "MySQL, MongoDB, Oracle, Access, SQLite", "Tabelle, Spalte, Zeile, Schlüssel, Index"], e: "Die Folie „Datenbanksysteme“ nennt Key-Value-, Column-, dokumentorientierte, Graph- und relationale Datenbanken." },
   { s: 1, t: "Folien", f: "Wie speichert eine Key-Value-Datenbank ihre Daten?", o: ["Als „key“ : „value“-Paare", "In Tabellen mit festen Spalten", "Als Knoten und Kanten", "Spaltenweise hintereinander im Speicher"], e: "Key-Value-Datenbanken speichern Daten in einer „key“ : „value“-Struktur." },
@@ -100,6 +119,7 @@ const mische = (a) => {
 
 // Themen zum gezielten Üben
 export const THEMEN = [
+  { id: "lk", name: "LK-Übung", t: ["LK"] },
   { id: "folien", name: "Inhalt der Folien", t: ["Folien"] },
   { id: "datenbanken", name: "Datenbanken und Collections", t: ["Datenbanken"] },
   { id: "abfragen", name: "Abfragen", t: ["Abfragen"] },
@@ -137,7 +157,17 @@ export function start({ dom, stufe, status, nachricht, ergebnis }) {
     naechste() {
       if (!stapel.length) return null;
       const f = stapel.pop();
-      const reihenfolge = mische([0, 1, 2, 3]);
+      // Richtig/Falsch-Aussagen (wie in der LK): feste Reihenfolge, zwei Knöpfe
+      if (f.rf !== undefined) {
+        return {
+          frage: `<span class="quiz-label">${esc(f.t)}</span><span class="quiz-text">${esc(f.f)}</span><span class="quiz-text"><b>„${esc(f.a)}“</b></span>`,
+          optionen: ["Richtig", "Falsch"],
+          richtigIndex: f.rf ? 0 : 1,
+          loesung: f.rf ? "Richtig" : "Falsch",
+          erklaerung: esc(f.e),
+        };
+      }
+      const reihenfolge = mische(f.o.map((_, i) => i));
       return {
         frage: `<span class="quiz-label">${esc(f.t)}</span><span class="quiz-text">${esc(f.f)}</span>${f.c ? code(f.c) : ""}`,
         optionen: reihenfolge.map((i) => f.o[i]),
