@@ -5,5 +5,6 @@
   { "datum": "2026-12-15", "fach": "Datenbanken: MongoDB (Groß M)", "thema": "MongoDB-Abfragen · Updates · Datenbanken · Inhalt der Folien" },
   { "datum": "2026-12-18", "fach": "Englisch", "thema": "Buch · Tafelbild" },
   { "datum": "2027-02-08", "fach": "Deutsch", "thema": "Geschäftsbriefe aller Art · DIN-Norm",
-    "hinweise": ["Wahrscheinlich: Anfrage, Mahnung, Mängelrüge, Kündigung, Beschwerde, Bewerbungsschreiben", "DIN-Norm für Geschäftsbriefe (DIN 5008) kommt auch dran"] }
+    "hinweise": ["Wahrscheinlich: Anfrage, Mahnung, Mängelrüge, Kündigung, Beschwerde, Bewerbungsschreiben", "DIN-Norm für Geschäftsbriefe (DIN 5008) kommt auch dran"] },
+  { "datum": "2027-02-10", "fach": "Ethik", "thema": "Utilitarismus · Universalismus" }
 ]
