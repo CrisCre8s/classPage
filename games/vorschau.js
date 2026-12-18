@@ -767,33 +767,10 @@ export function zeichneVorschau(canvas, spiel) {
     ctx.fill();
   }
   if (spiel === "spielwuerfel") {
-    // Tafel, Holztisch, darauf ein Würfel mit fünf Augen
-    ctx.fillStyle = "#cfc7b2";
-    ctx.fillRect(0, 0, 240, 70);
-    ctx.fillStyle = "#7a5634";
-    ctx.fillRect(56, 8, 128, 52);
-    ctx.fillStyle = "#2e4a3b";
-    ctx.fillRect(60, 12, 120, 44);
-    ctx.fillStyle = "#f5f5eb";
-    ctx.font = "12px sans-serif";
-    ctx.textAlign = "center";
-    ctx.fillText("P(6) = 1/6", 120, 38);
-    ctx.fillStyle = "#b9824c";
-    ctx.fillRect(0, 70, 240, 50);
-    ctx.fillStyle = "rgba(40,20,5,.35)";
-    ctx.beginPath();
-    ctx.ellipse(122, 108, 30, 7, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = "#ddd5c4";
-    ctx.fillRect(100, 64, 44, 10);
-    ctx.fillStyle = "#f1ece1";
-    ctx.fillRect(100, 74, 44, 32);
-    ctx.fillStyle = "#111";
-    for (const [x, y] of [[109, 81], [135, 81], [122, 90], [109, 99], [135, 99]]) {
-      ctx.beginPath();
-      ctx.arc(x, y, 3, 0, Math.PI * 2);
-      ctx.fill();
-    }
+    // gerendertes Vorschaubild aus Blender; bis es geladen ist, bleibt die Fläche dunkel
+    const img = new Image();
+    img.onload = () => ctx.drawImage(img, 0, 0, 240, 120);
+    img.src = "/wuerfel/vorschau.jpg";
     return;
   }
   if (spiel === "casino-shop") {
