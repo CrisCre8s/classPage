@@ -1,17 +1,14 @@
-// Spielwürfel: ein 3D-Würfel (CSS-3D) auf einem Schultisch vor einer Klassenzimmer-Wand.
-// Klick, Leertaste oder Enter würfelt. Die Zahl kommt aus crypto.getRandomValues (gleich verteilt),
-// erst danach wird der Wurf so animiert, dass genau diese Seite oben landet.
+// Spielwürfel: Würfe in einem Klassenzimmer, gerendert mit Blender (Cycles) und Rigid-Body-Physik.
+// Die Zahl kommt aus crypto.getRandomValues (gleich verteilt). Danach spielt ein Video ab, in dem der
+// Würfel genau mit dieser Zahl oben liegen bleibt; je Zahl gibt es zwei verschiedene Würfe.
+import { WUERFE } from "./spielwuerfel-daten.js";
+
 export const DOM = true;
-export const HILFE = "Würfel antippen, „Würfeln“ drücken oder Leertaste/Enter · jede Zahl von 1 bis 6 ist gleich wahrscheinlich";
+export const HILFE = "Bild antippen, „Würfeln“ drücken oder Leertaste/Enter · jede Zahl von 1 bis 6 ist gleich wahrscheinlich";
 
 const ANZAHL_KEY = "spielwuerfel-anzahl";
-
-// Augen je Seite als Positionen im 3×3-Raster (0–8)
-const AUGEN = { 1: [4], 2: [2, 6], 3: [2, 4, 6], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
-// Lage der Seiten am Würfel; gegenüberliegende Seiten ergeben zusammen 7
-const SEITEN = { 1: "rotateY(0deg)", 6: "rotateY(180deg)", 2: "rotateY(90deg)", 5: "rotateY(-90deg)", 3: "rotateX(90deg)", 4: "rotateX(-90deg)" };
-// Drehung, die Seite n nach oben (zur Tischnormalen) bringt
-const NACH_OBEN = { 1: [0, 0], 6: [0, 180], 2: [0, -90], 5: [0, 90], 3: [-90, 0], 4: [90, 0] };
+const PFAD = "/wuerfel/";
+const FPS = 30;
 
 function zufallsZahl() {
   const a = new Uint32Array(1);
@@ -37,25 +34,11 @@ const schreibe = (k, v) => {
 };
 
 export function start({ dom, status }) {
-  const seite = (n) =>
-    `<div class="sw-seite" style="transform: ${SEITEN[n]} translateZ(var(--halb))">${Array.from({ length: 9 }, (_, i) => `<i${AUGEN[n].includes(i) ? ' class="an"' : ""}></i>`).join("")}</div>`;
-
   dom.innerHTML = `
     <div class="sw-raum">
-      <div class="sw-wand" aria-hidden="true">
-        <div class="sw-uhr"><i class="h"></i><i class="m"></i></div>
-        <div class="sw-tafel">
-          <span class="sw-kreide sw-titel">Würfeln</span>
-          <span class="sw-kreide sw-formel">P(6) = 1/6</span>
-          <span class="sw-kreide sw-ergebnis" aria-hidden="true">?</span>
-          <div class="sw-ablage"><i></i><i></i></div>
-        </div>
-        <div class="sw-fenster"><i></i><i></i></div>
-      </div>
-      <div class="sw-tisch" aria-hidden="true">
-        <div class="sw-schatten"></div>
-        <div class="sw-wuerfel">${[1, 2, 3, 4, 5, 6].map(seite).join("")}</div>
-      </div>
+      <img class="sw-bild" src="${PFAD}klassenzimmer.jpg" alt="" />
+      <video class="sw-video" muted playsinline preload="auto" aria-hidden="true"></video>
+      <div class="sw-ergebnis" aria-hidden="true"></div>
       <div class="sw-leiste">
         <button type="button" class="sw-knopf">Würfeln</button>
         <p class="sw-anzeige" aria-live="polite">Bereit</p>
@@ -65,30 +48,31 @@ export function start({ dom, status }) {
 
   const el = (s) => dom.querySelector(s);
   const raum = el(".sw-raum");
-  const wuerfel = el(".sw-wuerfel");
-  const schatten = el(".sw-schatten");
+  const video = el(".sw-video");
+  const bild = el(".sw-bild");
   const knopf = el(".sw-knopf");
   const anzeige = el(".sw-anzeige");
-  const tafel = el(".sw-ergebnis");
+  const ergebnisEl = el(".sw-ergebnis");
   const verlaufEl = el(".sw-verlauf");
   const ruhig = matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-  // aktuelle Lage: Position auf dem Tisch (in % der Tischgröße), Drehwinkel, Höhe
-  let lage = { x: 0, y: 0, gier: 20, rx: -18, ry: 24, h: 0 };
-  let raf = 0;
-  let rollt = false;
-  let verlauf = [];
-
-  function setze(l) {
-    wuerfel.style.transform = `translate3d(calc(${l.x} * 1cqw), calc(${l.y} * 1cqh), calc(var(--halb) + ${l.h}px)) rotateZ(${l.gier}deg) rotateX(${l.rx}deg) rotateY(${l.ry}deg)`;
-    const s = Math.max(0.45, 1 - l.h / 260);
-    schatten.style.transform = `translate3d(calc(${l.x} * 1cqw), calc(${l.y} * 1cqh), 1px) scale(${s})`;
-    schatten.style.opacity = String(0.55 * s);
-  }
-  setze(lage);
   status?.("Bereit zum Würfeln");
 
-  // Klack-Geräusch beim Aufprall (kurzes Rauschen), nur nach einem Klick erlaubt
+  // MP4 (H.264) wo möglich, sonst WebM (VP9)
+  const endung = video.canPlayType("video/mp4; codecs=avc1.42E01E") ? ".mp4" : ".webm";
+  // Videos im Hintergrund vorladen, damit der Wurf sofort startet
+  const quellen = new Map();
+  let aus = false;
+  (async () => {
+    for (const w of WUERFE) {
+      if (aus) return;
+      try {
+        const r = await fetch(PFAD + w.datei + endung);
+        if (r.ok && !aus) quellen.set(w.datei, URL.createObjectURL(await r.blob()));
+      } catch {}
+    }
+  })();
+
+  // Klack beim Aufprall (kurzes, gefiltertes Rauschen)
   let audio;
   function klack(staerke) {
     try {
@@ -100,85 +84,59 @@ export function start({ dom, status }) {
       const f = audio.createBiquadFilter();
       const g = audio.createGain();
       f.type = "bandpass";
-      f.frequency.value = 1800;
-      g.gain.value = 0.35 * staerke;
+      f.frequency.value = 2200;
+      g.gain.value = 0.15 + 0.4 * staerke;
       q.buffer = n;
       q.connect(f).connect(g).connect(audio.destination);
       q.start();
     } catch {}
   }
 
-  const ease = (t) => 1 - (1 - t) ** 3;
-  const zufall = (a, b) => a + Math.random() * (b - a);
+  let rollt = false;
+  let timer = [];
+  let verlauf = [];
 
-  function wuerfeln() {
+  async function wuerfeln() {
     if (rollt) return;
     rollt = true;
     knopf.disabled = true;
-    raum.classList.add("rollt");
+    ergebnisEl.classList.remove("an");
     anzeige.textContent = "Rollt …";
-    tafel.textContent = "…";
+    status?.("Rollt …");
 
     const zahl = zufallsZahl();
-    const [zx, zy] = NACH_OBEN[zahl];
-    // Ziel: nächste passende Lage ein paar volle Umdrehungen weiter
-    const runde = (von, ziel, extra) => {
-      const basis = Math.ceil((von - ziel) / 360) * 360 + ziel;
-      return basis + 360 * extra;
+    const passend = WUERFE.filter((w) => w.zahl === zahl);
+    const wurf = passend[Math.floor(Math.random() * passend.length)];
+    const ende = () => {
+      bild.src = PFAD + wurf.ende;
+      fertig(zahl);
     };
-    const von = { ...lage };
-    const ziel = {
-      x: zufall(-14, 14),
-      y: zufall(-8, 8),
-      gier: von.gier + zufall(-120, 120),
-      rx: runde(von.rx, zx, 2 + Math.floor(Math.random() * 2)),
-      ry: runde(von.ry, zy, 1 + Math.floor(Math.random() * 2)),
-    };
-    // Wurf kommt von vorne (vom Spieler) auf den Tisch
-    const start = { x: von.x + zufall(-6, 6), y: 26 };
-    const dauer = ruhig ? 1 : 1500;
-    const t0 = performance.now();
-    const aufprall = [1 / 6, 1 / 2, 5 / 6];
-    let naechsterAufprall = 0;
 
-    function bild(jetzt) {
-      const t = Math.min(1, (jetzt - t0) / dauer);
-      const e = ease(t);
-      // Höhe: fällt und springt zweimal kleiner nach
-      const h = ruhig ? 0 : 150 * (1 - t) ** 2 * Math.abs(Math.cos(3 * Math.PI * t));
-      while (naechsterAufprall < aufprall.length && t >= aufprall[naechsterAufprall]) {
-        klack(1 - naechsterAufprall * 0.35);
-        naechsterAufprall++;
-      }
-      lage = {
-        x: start.x + (ziel.x - start.x) * e,
-        y: start.y + (ziel.y - start.y) * e,
-        gier: von.gier + (ziel.gier - von.gier) * e,
-        rx: von.rx + (ziel.rx - von.rx) * e,
-        ry: von.ry + (ziel.ry - von.ry) * e,
-        h,
-      };
-      setze(lage);
-      if (t < 1) raf = requestAnimationFrame(bild);
-      else fertig(zahl);
+    // Auf schmalen Bildschirmen wird seitlich beschnitten: Ausschnitt so legen, dass der Würfel im Bild bleibt
+    const pos = `${Math.round(wurf.x * 100)}% 75%`;
+    video.style.objectPosition = pos;
+    bild.style.objectPosition = pos;
+
+    if (ruhig) return ende();
+    video.src = quellen.get(wurf.datei) || PFAD + wurf.datei + endung;
+    video.onended = ende;
+    try {
+      await video.play();
+    } catch {
+      // Abspielen blockiert (z. B. Energiesparmodus): direkt das Endbild zeigen
+      return ende();
     }
-    raf = requestAnimationFrame(bild);
+    raum.classList.add("video-an");
+    timer.forEach(clearTimeout);
+    timer = wurf.stoesse.map(([bildNr, staerke]) => setTimeout(() => klack(staerke), (bildNr / FPS) * 1000));
   }
 
   function fertig(zahl) {
-    // Winkel klein halten, damit sie nicht endlos wachsen
-    lage.rx %= 360;
-    lage.ry %= 360;
-    lage.h = 0;
-    setze(lage);
     rollt = false;
     knopf.disabled = false;
-    raum.classList.remove("rollt");
     anzeige.textContent = `Gewürfelt: ${zahl}`;
-    tafel.textContent = String(zahl);
-    tafel.classList.remove("neu");
-    void tafel.offsetWidth;
-    tafel.classList.add("neu");
+    ergebnisEl.textContent = String(zahl);
+    ergebnisEl.classList.add("an");
     verlauf = [zahl, ...verlauf].slice(0, 10);
     verlaufEl.innerHTML = verlauf.map((z) => `<li>${z}</li>`).join("");
     schreibe(ANZAHL_KEY, lese(ANZAHL_KEY, 0) + 1);
@@ -186,7 +144,8 @@ export function start({ dom, status }) {
   }
 
   knopf.addEventListener("click", wuerfeln);
-  el(".sw-tisch").addEventListener("click", wuerfeln);
+  video.addEventListener("click", wuerfeln);
+  bild.addEventListener("click", wuerfeln);
   const taste = (e) => {
     if (e.target.closest?.("input, textarea")) return;
     if (e.code === "Space" || e.key === "Enter") {
@@ -198,10 +157,15 @@ export function start({ dom, status }) {
   addEventListener("keydown", taste);
 
   return {
-    pause() {},
+    pause() {
+      video.pause();
+    },
     stop() {
-      cancelAnimationFrame(raf);
+      aus = true;
+      timer.forEach(clearTimeout);
+      video.pause();
       removeEventListener("keydown", taste);
+      quellen.forEach((u) => URL.revokeObjectURL(u));
       audio?.close?.();
       dom.innerHTML = "";
     },
