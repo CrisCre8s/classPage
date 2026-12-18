@@ -18,6 +18,7 @@ const LADER = {
   mauer: () => import("./games/mauer.js"),
   skate: () => import("./games/skater/index.js"),
   schlagzeug: () => import("./games/schlagzeug.js"),
+  spielwuerfel: () => import("./games/spielwuerfel.js"),
   binaer: () => import("./games/binaer.js"),
   subnetz: () => import("./games/subnetz.js"),
   befehle: () => import("./games/befehle.js"),
@@ -145,6 +146,14 @@ function punkteText(spiel, p) {
 
 function zeigeBest(spiel) {
   const k = karte(spiel);
+  if (spiel === "spielwuerfel") {
+    let n = 0;
+    try {
+      n = Number(localStorage.getItem("spielwuerfel-anzahl")) || 0;
+    } catch {}
+    k.querySelector(".best").innerHTML = `<span>Würfe bisher</span><span class="num">${n.toLocaleString("de-DE")}</span>`;
+    return;
+  }
   if (NACH_ID[spiel].ohneWertung) {
     // Preis-Shop: statt Highscore den Kontostand zeigen
     k.querySelector(".best").innerHTML = `<span>Dein Konto</span><span class="num">${hdFmt(hdStand())}</span>`;
