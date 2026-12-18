@@ -56,10 +56,14 @@ export function draw(ts) {
   if (!canvasActive && !voidActive && !canvasFadeOut) return;
   animFrameId = requestAnimationFrame(draw);
   if (ts - lastTime < FRAME_MS) return;
+  // Bewegung nach verstrichener Zeit statt pro Bild (1 = ein Bild bei 60 fps). Sonst werden die Sterne
+  // langsamer, sobald der Browser kurz Bilder auslässt (z. B. beim POWER-Effekt) oder der Bildschirm
+  // mit 120 Hz läuft. Gedeckelt, damit nach einem Tab-Wechsel nichts springt.
+  const dt = lastTime ? Math.min(ts - lastTime, 100) / (1000 / 60) : 1;
   lastTime = ts;
 
   if (canvasFadeOut) {
-    canvasFadeAlpha -= 0.018;
+    canvasFadeAlpha -= 0.018 * dt;
     if (canvasFadeAlpha <= 0) {
       canvasFadeOut = false;
       canvasActive = false;
@@ -82,7 +86,7 @@ export function draw(ts) {
 
   for (let i = 0; i < stars.length; i++) {
     const s = stars[i];
-    s.dist += s.speed * speedMult;
+    s.dist += s.speed * speedMult * dt;
     s.size = s.dist * 0.012;
 
     const cos = Math.cos(s.angle);
