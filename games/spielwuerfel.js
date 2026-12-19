@@ -1,7 +1,8 @@
 // Spielwürfel: Würfe in einem Klassenzimmer, gerendert mit Blender (Cycles) und Rigid-Body-Physik.
 // Die Zahl kommt aus crypto.getRandomValues (gleich verteilt). Danach spielt ein Video ab, in dem der
-// Würfel genau mit dieser Zahl oben liegen bleibt; je Zahl gibt es zwei verschiedene Würfe.
-import { WUERFE } from "./spielwuerfel-daten.js";
+// Würfel genau mit dieser Zahl oben liegen bleibt; je Zahl gibt es zwei verschiedene Würfe,
+// als Querformat (Desktop) und als eigene Hochformat-Fassung mit anderem Kamerawinkel (Handy).
+import { WUERFE, WUERFE_HOCH } from "./spielwuerfel-daten.js";
 
 export const DOM = true;
 export const HILFE = "Bild antippen, „Würfeln“ drücken oder Leertaste/Enter · jede Zahl von 1 bis 6 ist gleich wahrscheinlich";
@@ -36,7 +37,7 @@ const schreibe = (k, v) => {
 export function start({ dom, status }) {
   dom.innerHTML = `
     <div class="sw-raum">
-      <img class="sw-bild" src="${PFAD}klassenzimmer.jpg" alt="" />
+      <img class="sw-bild" alt="" />
       <video class="sw-video" muted playsinline preload="auto" aria-hidden="true"></video>
       <div class="sw-ergebnis" aria-hidden="true"></div>
       <div class="sw-leiste">
@@ -57,13 +58,36 @@ export function start({ dom, status }) {
   const ruhig = matchMedia("(prefers-reduced-motion: reduce)").matches;
   status?.("Bereit zum Würfeln");
 
+  let rollt = false;
+  // Hochkant (Handy) bekommt die Hochformat-Fassung, sonst das Querformat
+  const istHoch = () => WUERFE_HOCH.length > 0 && raum.clientHeight > raum.clientWidth * 1.05;
+  let hoch = istHoch();
+  const liste = () => (hoch ? WUERFE_HOCH : WUERFE);
+  const startbild = () => {
+    bild.src = PFAD + (hoch ? "klassenzimmer-hoch.jpg" : "klassenzimmer.jpg");
+    bild.style.objectPosition = video.style.objectPosition = "";
+    raum.classList.toggle("hoch", hoch);
+    raum.classList.remove("video-an");
+  };
+  startbild();
+  // Drehen des Handys: auf die andere Fassung wechseln (zurück zum leeren Tisch)
+  const beobachter = new ResizeObserver(() => {
+    const neu = istHoch();
+    if (neu !== hoch && !rollt) {
+      hoch = neu;
+      startbild();
+    }
+  });
+  beobachter.observe(raum);
+
   // MP4 (H.264) wo möglich, sonst WebM (VP9)
   const endung = video.canPlayType("video/mp4; codecs=avc1.42E01E") ? ".mp4" : ".webm";
   // Videos im Hintergrund vorladen, damit der Wurf sofort startet
   const quellen = new Map();
   let aus = false;
   (async () => {
-    for (const w of WUERFE) {
+    // zuerst die Fassung, die gerade gebraucht wird
+    for (const w of [...liste(), ...(hoch ? WUERFE : WUERFE_HOCH)]) {
       if (aus) return;
       try {
         const r = await fetch(PFAD + w.datei + endung);
@@ -92,7 +116,6 @@ export function start({ dom, status }) {
     } catch {}
   }
 
-  let rollt = false;
   let timer = [];
   let verlauf = [];
 
@@ -105,7 +128,7 @@ export function start({ dom, status }) {
     status?.("Rollt …");
 
     const zahl = zufallsZahl();
-    const passend = WUERFE.filter((w) => w.zahl === zahl);
+    const passend = liste().filter((w) => w.zahl === zahl);
     const wurf = passend[Math.floor(Math.random() * passend.length)];
     const ende = () => {
       bild.src = PFAD + wurf.ende;
@@ -162,6 +185,7 @@ export function start({ dom, status }) {
     },
     stop() {
       aus = true;
+      beobachter.disconnect();
       timer.forEach(clearTimeout);
       video.pause();
       removeEventListener("keydown", taste);

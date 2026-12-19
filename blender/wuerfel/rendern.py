@@ -15,7 +15,7 @@ S.cycles.glossy_bounces = 2
 S.cycles.transmission_bounces = 2
 S.cycles.caustics_reflective = False
 S.cycles.caustics_refractive = False
-S.render.resolution_x, S.render.resolution_y = 960, 600
+S.render.resolution_x, S.render.resolution_y = 960, 600  # Hochformat setzt weiter unten 640×1088
 S.cycles.use_denoising = True
 S.cycles.denoiser = "OPENIMAGEDENOISE"
 S.render.resolution_percentage = 100
@@ -23,10 +23,15 @@ S.render.image_settings.file_format = "PNG"
 S.render.image_settings.color_mode = "RGB"
 S.render.use_motion_blur = True
 S.render.motion_blur_shutter = 0.5
+HOCH = os.environ.get("HOCH") == "1"
+if HOCH:
+    sys.path.insert(0, "/home/claude/blender")
+    from hoch import hochformat
+    hochformat(S, 1.13, -0.18, 40, 22, 0.2)
 W = bpy.data.objects["Würfel"]
 W.rotation_mode = "QUATERNION"
 cam = S.camera
-OUT = "/home/claude/blender/out"
+OUT = "/home/claude/blender/out_hoch" if HOCH else "/home/claude/blender/out"
 os.makedirs(OUT, exist_ok=True)
 
 modus = sys.argv[sys.argv.index("--") + 1] if "--" in sys.argv else sys.argv[-1]
@@ -78,7 +83,7 @@ if modus == "platte":
     bpy.ops.render.render(write_still=True)
 
 elif modus in ("wurf", "test"):
-    auswahl = json.load(open("/home/claude/blender/auswahl.json"))
+    auswahl = json.load(open("/home/claude/blender/auswahl_hoch.json" if HOCH else "/home/claude/blender/auswahl.json"))
     idx = int(sys.argv[-1]) if modus == "wurf" else 0
     w = auswahl[idx]
     bahn = w["bahn"]
