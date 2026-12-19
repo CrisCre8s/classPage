@@ -6913,6 +6913,14 @@ body.game-on .stage[data-game="spielwuerfel"] .game-dom {
 .sw-raum.video-an .sw-video {
   opacity: 1;
 }
+/* Hochformat: Tafel oben bleibt frei, die Leiste sitzt unten auf dem leeren Tisch */
+.sw-raum.hoch .sw-leiste {
+  top: auto;
+  bottom: 14px;
+  left: 50%;
+  translate: -50% 0;
+  max-width: calc(100% - 28px);
+}
 /* Ergebnis oben rechts */
 .sw-ergebnis {
   position: absolute;

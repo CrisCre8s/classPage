@@ -4,10 +4,11 @@ import json, os, subprocess, sys
 import numpy as np
 from PIL import Image, ImageFilter
 
-BASIS = "/home/claude/blender/out"
+HOCH = os.environ.get("HOCH") == "1"
+BASIS = "/home/claude/blender/out_hoch" if HOCH else "/home/claude/blender/out"
 platte = np.asarray(Image.open(f"{BASIS}/platte.png").convert("RGB")).astype(np.float32)
 H, B = platte.shape[:2]
-auswahl = json.load(open("/home/claude/blender/auswahl.json"))
+auswahl = json.load(open("/home/claude/blender/auswahl_hoch.json" if HOCH else "/home/claude/blender/auswahl.json"))
 os.makedirs(f"{BASIS}/mp4", exist_ok=True)
 
 def maske(r):
