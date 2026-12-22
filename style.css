@@ -7037,9 +7037,11 @@ body.game-on .stage[data-game="spielwuerfel"] .game-dom {
 /* Snake: Design-Auswahl in der Start-, Pause- und Ende-Meldung */
 .snake-design {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   gap: 4px;
   padding: 4px;
-  border-radius: 999px;
+  border-radius: 24px;
   background: rgb(255 255 255 / 0.1);
 }
 .stage-msg .snake-design button {
