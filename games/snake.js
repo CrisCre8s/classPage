@@ -1,6 +1,7 @@
 // Snake: Bits fressen, länger werden, nicht in sich selbst (oder die Wand) beißen.
 import { richtungsEingabe, overlayKlick, RICHTUNG } from "./eingabe.js";
 import { gewaehlt } from "./preise.js";
+import { ladeFieber, fieberMaler } from "./snake-fieber.js";
 
 export const HILFE = "Pfeiltasten, WASD oder Wischen · Leertaste: Start/Pause · Power-ups: Uhr = 5 s Zeitlupe, Geist = 5 s durch dich selbst, Portal (Mittel/Schwer) = 5 s durch die Wände";
 
@@ -17,6 +18,16 @@ const POWER_LIEGT = 8; // Sekunden, bis ein Power-up wieder verschwindet
 // Nach dem Portal bleiben die Wände noch kurz offen (Wand blinkt), damit man nicht genau
 // im Moment des Ablaufens gegen die Wand fährt, ohne es noch sehen zu können
 const PORTAL_NACHLAUF = 0.8;
+
+// Zwei Designs: das klassische und „Fiebertraum“ (in Blender gerendert). Gleiche Regeln, gleiche Bestenliste.
+const DESIGN_KEY = "snake-design";
+function liesDesign() {
+  try {
+    return localStorage.getItem(DESIGN_KEY) === "fieber" ? "fieber" : "klassisch";
+  } catch {
+    return "klassisch";
+  }
+}
 
 // Felder quadratisch (T × T), die Schlange gleitet flüssig von Feld zu Feld:
 // gleiche Strecke in Pixeln pro Sekunde in jede Richtung
@@ -45,6 +56,10 @@ export function start({ canvas, stufe, passeCanvas, status, nachricht, ergebnis 
   // dir = Richtung des Schritts, der gerade läuft (der Kopf gleitet schon dorthin);
   // bewegt = Richtung des letzten ausgeführten Schritts (zum Prüfen auf Umdrehen)
   let bewegt;
+  let design = liesDesign();
+  let maler = null; // zeichnet den Fiebertraum, sobald die Bilder da sind
+  let beulen = []; // verschluckte Bissen wandern als Beule durch die Schlange (Position in Gliedern)
+  let gestoppt = false;
   const DIREKT_BIS = 0.4; // so weit darf ein Schritt laufen, damit eine Eingabe noch sofort zählt
 
   const frei = (x, y) =>
@@ -93,9 +108,44 @@ export function start({ canvas, stufe, passeCanvas, status, nachricht, ergebnis 
     nachlauf = 0;
     seitPower = 0;
     futter = null;
+    beulen = [];
     neuesFutter();
     zeigeStatus();
   }
+
+  // Design-Auswahl in Start-, Pause- und Ende-Meldung
+  let ladeFehler = false;
+  const wahl = () =>
+    `<div class="snake-design" role="group" aria-label="Design">${[["klassisch", "Klassisch"], ["fieber", "Fiebertraum"]].map(([id, name]) => `<button type="button" data-design="${id}" aria-pressed="${design === id}">${name}</button>`).join("")}</div>${ladeFehler ? `<p class="small">Fiebertraum konnte nicht geladen werden. Tippe zum erneuten Versuch noch mal darauf.</p>` : ""}`;
+  let meldung = null; // baut die aktuelle Meldung neu, wenn sich das Design ändert
+  const melde = (fn) => {
+    meldung = fn;
+    nachricht(fn());
+  };
+  function setzeDesign(id) {
+    design = id;
+    ladeFehler = false;
+    try {
+      localStorage.setItem(DESIGN_KEY, id);
+    } catch {}
+    if (id === "fieber" && !maler)
+      ladeFieber()
+        .then((b) => (maler = fieberMaler(ctx, { T, W, H, SP, ZE }, b)))
+        .catch(() => {
+          if (gestoppt) return;
+          design = "klassisch";
+          ladeFehler = true;
+          if (zustand !== "laeuft") melde(meldung);
+        });
+  }
+  const msg = document.getElementById("stage-msg");
+  const designKlick = (e) => {
+    const b = e.target.closest("[data-design]");
+    if (!b) return;
+    setzeDesign(b.dataset.design);
+    melde(meldung);
+  };
+  msg.addEventListener("click", designKlick);
 
   function zeigeStatus() {
     status(`${punkte} Pkt · Länge ${schlange.length}${effekt ? ` · ${POWER[effekt.art].name} ${Math.ceil(effekt.rest)} s` : nachlauf > 0 ? " · Portal schließt!" : ""}`);
@@ -134,7 +184,10 @@ export function start({ canvas, stufe, passeCanvas, status, nachricht, ergebnis 
       item = null;
       zeigeStatus();
     }
+    beulen = beulen.map((b) => b + 1).filter((b) => b < schlange.length);
     if (frisst) {
+      beulen.push(0);
+      maler?.gefressen(futter);
       punkte += 10;
       tempo += S.plus;
       neuesFutter();
@@ -206,10 +259,60 @@ export function start({ canvas, stufe, passeCanvas, status, nachricht, ergebnis 
   function ende() {
     zustand = "ende";
     const neuer = ergebnis({ punkte });
-    nachricht(`<p class="big">Game Over</p><p>${punkte} Punkte · Länge ${schlange.length}${neuer ? " · neuer Highscore!" : ""}</p><p class="small">Leertaste oder Klick für ein neues Spiel</p>`);
+    melde(() => `<p class="big">Game Over</p><p>${punkte} Punkte · Länge ${schlange.length}${neuer ? " · neuer Highscore!" : ""}</p><p class="small">Leertaste oder Klick für ein neues Spiel</p>${wahl()}`);
+  }
+
+  // Restzeit der Wirkung als Leiste oben
+  function effektLeiste(t) {
+    if (!effekt) return;
+    const k = effekt.rest / POWER[effekt.art].dauer;
+    ctx.fillStyle = "rgba(15, 14, 19, 0.7)";
+    ctx.fillRect(W / 2 - 62, 6, 124, 14);
+    ctx.fillStyle = POWER[effekt.art].farbe;
+    ctx.fillRect(W / 2 - 40, 10, 98 * k, 6);
+    symbol(effekt.art, W / 2 - 51, 13, 6, t);
+  }
+
+  // Fortschritt des laufenden Schritts (0 … 1). Gezeichnet wird nach vorn: der Kopf gleitet
+  // von seinem Feld in Richtung des nächsten, jedes Glied zum Feld seines Vordermanns.
+  // So sieht man eine Eingabe sofort, und das Tempo ist in jede Richtung gleich.
+  // umRand: auch beim Durchgang durch die Wand weitergleiten statt stehen zu bleiben
+  function gliederLage(umRand) {
+    const k = zustand === "laeuft" || zustand === "pause" ? Math.min(1, akku) : 0;
+    return schlange.map((teil, i) => {
+      if (i === 0) return { x: teil.x + dir.x * k, y: teil.y + dir.y * k };
+      let dx = schlange[i - 1].x - teil.x;
+      let dy = schlange[i - 1].y - teil.y;
+      if (umRand) {
+        if (Math.abs(dx) === SP - 1) dx = -Math.sign(dx);
+        if (Math.abs(dy) === ZE - 1) dy = -Math.sign(dy);
+      }
+      if (Math.abs(dx) + Math.abs(dy) !== 1) return { x: teil.x, y: teil.y };
+      return { x: teil.x + dx * k, y: teil.y + dy * k };
+    });
+  }
+
+  function zeichneFieber(t) {
+    const k = zustand === "laeuft" || zustand === "pause" ? Math.min(1, akku) : 0;
+    const bald = effekt && effekt.rest < 1.2 && Math.floor(t / 110) % 2;
+    maler.zeichne(t, {
+      lage: gliederLage(true),
+      dir, futter, steine,
+      item: item && !(item.rest < 2 && Math.floor(t / 120) % 2) ? item : null,
+      beulen: beulen.map((b) => b + k),
+      waende: S.waende,
+      portal: effekt?.art === "wand" || nachlauf > 0,
+      portalWarnt: (effekt?.art === "wand" && effekt.rest < 1.5 && Math.floor(t / 110) % 2) || (nachlauf > 0 && Math.floor(t / 60) % 2),
+      geist: effekt?.art === "geist" && !bald,
+      zeitlupe: effekt?.art === "langsam" && !bald,
+      ende: zustand === "ende",
+      bereit: zustand === "bereit",
+    });
+    effektLeiste(t);
   }
 
   function zeichne(t) {
+    if (design === "fieber" && maler) return zeichneFieber(t);
     ctx.fillStyle = "#0f0e13";
     ctx.fillRect(0, 0, W, H);
     // feines Raster
@@ -258,17 +361,7 @@ export function start({ canvas, stufe, passeCanvas, status, nachricht, ergebnis 
     const endetBald = effekt && effekt.rest < 1.2 && Math.floor(t / 110) % 2;
     // als Geist halb durchsichtig (Überlappungen sieht man dann)
     ctx.globalAlpha = geist && !endetBald ? 0.55 : 1;
-    // Fortschritt des laufenden Schritts (0 … 1). Gezeichnet wird nach vorn: der Kopf gleitet
-    // von seinem Feld in Richtung des nächsten, jedes Glied zum Feld seines Vordermanns.
-    // So sieht man eine Eingabe sofort, und das Tempo ist in jede Richtung gleich.
-    const k = zustand === "laeuft" || zustand === "pause" ? Math.min(1, akku) : 0;
-    const nah = (a, b) => a && b && Math.abs(a.x - b.x) + Math.abs(a.y - b.y) === 1;
-    const lage = schlange.map((teil, i) => {
-      if (i === 0) return { x: teil.x + dir.x * k, y: teil.y + dir.y * k };
-      const ziel = schlange[i - 1];
-      if (!nah(ziel, teil)) return { x: teil.x, y: teil.y };
-      return { x: teil.x + (ziel.x - teil.x) * k, y: teil.y + (ziel.y - teil.y) * k };
-    });
+    const lage = gliederLage(false);
     // Körper als durchgehendes Band: Kopf → Mitten der Felder → Schwanz
     const pfad = [lage[0], ...schlange.slice(0, -1), lage[lage.length - 1]];
     const skin = gewaehlt("snake");
@@ -294,15 +387,7 @@ export function start({ canvas, stufe, passeCanvas, status, nachricht, ergebnis 
       ctx.fillRect(teil.x * T + 2, teil.y * T + 2, T - 4, T - 4);
     }
     ctx.globalAlpha = 1;
-    // Restzeit der Wirkung als Leiste oben
-    if (effekt) {
-      const k = effekt.rest / POWER[effekt.art].dauer;
-      ctx.fillStyle = "rgba(15, 14, 19, 0.7)";
-      ctx.fillRect(W / 2 - 62, 6, 124, 14);
-      ctx.fillStyle = POWER[effekt.art].farbe;
-      ctx.fillRect(W / 2 - 40, 10, 98 * k, 6);
-      symbol(effekt.art, W / 2 - 51, 13, 6, t);
-    }
+    effektLeiste(t);
     // Augen am Kopf, quer zur Laufrichtung
     const kopf = lage[0];
     const mx = kopf.x * T + T / 2 + dir.x * 4;
@@ -349,7 +434,7 @@ export function start({ canvas, stufe, passeCanvas, status, nachricht, ergebnis 
   function pause() {
     if (zustand !== "laeuft") return;
     zustand = "pause";
-    nachricht(`<p class="big">Pause</p><p class="small">Leertaste oder Klick zum Weiterspielen</p>`);
+    melde(() => `<p class="big">Pause</p><p class="small">Leertaste oder Klick zum Weiterspielen</p>${wahl()}`);
   }
 
   const aus1 = richtungsEingabe(canvas, {
@@ -378,12 +463,15 @@ export function start({ canvas, stufe, passeCanvas, status, nachricht, ergebnis 
 
   zustand = "bereit";
   neu();
-  nachricht(`<p class="big">Snake</p><p>Friss die gelben Bits${S.waende ? ", die Wand ist tabu" : ", du kannst durch die Wände"}. Manchmal taucht ein Power-up auf: Uhr = 5 s Zeitlupe, Geist = 5 s durch dich selbst${S.waende ? ", Portal = 5 s durch die Wände" : ""}.</p><p class="small">Pfeiltaste, Wischen oder Klick zum Start</p>`);
+  if (design === "fieber") setzeDesign("fieber");
+  melde(() => `<p class="big">Snake</p><p>Friss ${design === "fieber" ? "alles, was leuchtet" : "die gelben Bits"}${S.waende ? ", die Wand ist tabu" : ", du kannst durch die Wände"}. Manchmal taucht ein Power-up auf: Uhr = 5 s Zeitlupe, Geist = 5 s durch dich selbst${S.waende ? ", Portal = 5 s durch die Wände" : ""}.</p><p class="small">Pfeiltaste, Wischen oder Klick zum Start</p>${wahl()}`);
   raf = requestAnimationFrame(loop);
 
   return {
     pause,
     stop() {
+      gestoppt = true;
+      msg.removeEventListener("click", designKlick);
       cancelAnimationFrame(raf);
       aus1();
       aus2();
