@@ -1,12 +1,34 @@
-// Snake-Design „Fiebertraum“: Götterspeise-Schlange auf Küchenboden, alles in Blender gerendert (Quellen: blender/snake).
+// Snake-Designs aus Blender (Quellen: blender/snake):
+// „Fiebertraum“ – Götterspeise-Schlange auf Küchenboden, „Fiebertraum: Zombie-Apokalypse“ – Zombie-Schlange jagt Menschen.
 // Nur Darstellung – Regeln, Tempo und Trefferflächen bleiben die von snake.js.
-import { ATLAS } from "./snake-fieber-daten.js";
+import { ATLAS as FIEBER } from "./snake-fieber-daten.js";
+import { ATLAS as ZOMBIE } from "./snake-zombie-daten.js";
 
 const PFAD = "/snake/";
-const ESSEN = ["donut", "ei", "ente", "burger", "melone", "pilz"];
-const HINDERNIS = ["toaster", "kaktus", "kegel"];
-const POWER = { langsam: "uhr", geist: "geist", wand: "portal" };
-const GLUT = ["255,46,99", "255,138,31", "255,196,31", "56,214,107", "47,139,255", "176,75,255"]; // Farbschein je Pudding
+const THEMEN = {
+  fieber: {
+    ATLAS: FIEBER,
+    essen: ["donut", "ei", "ente", "burger", "melone", "pilz"],
+    hindernis: ["toaster", "kaktus", "kegel"],
+    power: { langsam: "uhr", geist: "geist", wand: "portal" },
+    glut: ["255,46,99", "255,138,31", "255,196,31", "56,214,107", "47,139,255", "176,75,255"], // Farbschein je Glied
+    kopfGlut: "255,63,164",
+    wand: ["#fff6ea", "#ff2e63"], // Zuckerstange
+    pupille: 0.52,
+  },
+  zombie: {
+    ATLAS: ZOMBIE,
+    essen: ["koch", "bauarbeiter", "buero", "joggerin", "astronaut", "oma"],
+    hindernis: ["grab", "tonne", "sperre"],
+    power: { langsam: "wecker", geist: "geist", wand: "gully" },
+    glut: ["150,255,60", "90,230,110", "180,255,70", "110,240,130", "80,220,120", "160,250,60"],
+    kopfGlut: "170,255,60",
+    wand: ["#17171d", "#ffd400"], // Absperrband
+    pupille: 0.34,
+    flucht: true, // das Essen hat Angst
+    nebel: true,
+  },
+};
 
 const lade = (datei) =>
   new Promise((ok, fehler) => {
@@ -15,11 +37,12 @@ const lade = (datei) =>
     b.onerror = () => fehler(new Error(`${datei} fehlt`));
     b.src = PFAD + datei;
   });
-let bilder = null;
-// einmal laden, danach aus dem Speicher; bei einem Fehler darf man es erneut versuchen
-export const ladeFieber = () => (bilder ||= Promise.all([lade("fieber.webp"), lade("fieber-boden.webp")]).catch((e) => ((bilder = null), Promise.reject(e))));
+const bilder = {};
+// je Design einmal laden, danach aus dem Speicher; bei einem Fehler darf man es erneut versuchen
+export const ladeFieber = (id) => (bilder[id] ||= Promise.all([lade(`${id}.webp`), lade(`${id}-boden.webp`)]).catch((e) => (delete bilder[id], Promise.reject(e))));
 
-export function fieberMaler(ctx, { T, W, H, SP, ZE }, [atlas, boden]) {
+export function fieberMaler(ctx, { T, W, H, SP, ZE }, [atlas, boden], id) {
+  const { ATLAS, essen, hindernis, power, glut, kopfGlut, wand, pupille, flucht, nebel } = THEMEN[id];
   const Z = ATLAS.zelle;
   const GR = ATLAS.felder * T; // Kantenlänge eines Sprites auf dem Spielfeld
   const ruhig = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -50,9 +73,9 @@ export function fieberMaler(ctx, { T, W, H, SP, ZE }, [atlas, boden]) {
   function rand(t, offen, warnt) {
     const portal = offen && !warnt;
     ctx.lineWidth = 5;
-    ctx.strokeStyle = portal ? "#0c5b3d" : "#fff6ea";
+    ctx.strokeStyle = portal ? "#0c5b3d" : wand[0];
     ctx.strokeRect(2.5, 2.5, W - 5, H - 5);
-    ctx.strokeStyle = portal ? "#3dffa8" : "#ff2e63"; // Zuckerstange, als Portal grün und laufend
+    ctx.strokeStyle = portal ? "#3dffa8" : wand[1]; // als Portal grün und laufend
     ctx.setLineDash([9, 9]);
     ctx.lineDashOffset = portal && !ruhig ? -t / 22 : 0;
     ctx.strokeRect(2.5, 2.5, W - 5, H - 5);
@@ -63,7 +86,7 @@ export function fieberMaler(ctx, { T, W, H, SP, ZE }, [atlas, boden]) {
     const [x, y] = mitte(futter);
     if (!ruhig) for (let i = 0; i < 14; i++) {
       const a = Math.random() * 6.28;
-      kruemel.push({ x, y: y - 8, vx: Math.cos(a) * (30 + Math.random() * 70), vy: Math.sin(a) * 40 - 70, t: 0, f: `rgb(${GLUT[i % 6]})` });
+      kruemel.push({ x, y: y - 8, vx: Math.cos(a) * (30 + Math.random() * 70), vy: Math.sin(a) * 40 - 70, t: 0, f: `rgb(${glut[i % 6]})` });
     }
   }
 
@@ -94,7 +117,7 @@ export function fieberMaler(ctx, { T, W, H, SP, ZE }, [atlas, boden]) {
       const [x, y] = mitte(h);
       dinge.push({ y, schatten: () => schatten(x, y, 17), mal: () => {
         const w = Math.sin(s * 5 + h.x * 2.3) * 0.025;
-        sprite(HINDERNIS[(h.x * 7 + h.y * 3) % 3], x, y, 1.14 + w, 1.14 - w);
+        sprite(hindernis[(h.x * 7 + h.y * 3) % 3], x, y, 1.14 + w, 1.14 - w);
       } });
     }
     if (z.futter) {
@@ -103,11 +126,15 @@ export function fieberMaler(ctx, { T, W, H, SP, ZE }, [atlas, boden]) {
       dinge.push({ y, schatten: () => {
         schatten(x, y, 24 + p * 5, "255,255,210", 0.95);
         schatten(x, y, 14);
-      }, mal: () => sprite(ESSEN[(z.futter.x * 5 + z.futter.y * 11) % 6], x, y, 1.08 - p * 0.05, 1.03 + p * 0.07, p * 4) });
+      }, mal: () => {
+        const name = essen[(z.futter.x * 5 + z.futter.y * 11) % 6];
+        if (flucht) mensch(name, x, y, s, z);
+        else sprite(name, x, y, 1.08 - p * 0.05, 1.03 + p * 0.07, p * 4);
+      } });
     }
     if (z.item) {
       const [x, y] = mitte(z.item);
-      dinge.push({ y, schatten: () => schatten(x, y, 30, z.item.art === "langsam" ? "120,70,255" : z.item.art === "geist" ? "255,255,255" : "0,255,140", 0.9), mal: () => sprite(POWER[z.item.art], x, y, 1.1, 1.1, 4 + Math.sin(s * 3) * 3) });
+      dinge.push({ y, schatten: () => schatten(x, y, 30, z.item.art === "langsam" ? "120,70,255" : z.item.art === "geist" ? "255,255,255" : "0,255,140", 0.9), mal: () => sprite(power[z.item.art], x, y, 1.1, 1.1, 4 + Math.sin(s * 3) * 3) });
     }
     const letztes = z.lage.length - 1;
     z.lage.forEach((g, i) => {
@@ -122,7 +149,7 @@ export function fieberMaler(ctx, { T, W, H, SP, ZE }, [atlas, boden]) {
         const gr = 1.12 * duenn * (1 + beule);
         const sx = gr * (1 + w) * (1 + k * 0.45);
         const sy = gr * (1 - w) * (1 - k * 0.62);
-        const farbe = i ? GLUT[(i - 1) % 6] : "255,63,164";
+        const farbe = i ? glut[(i - 1) % 6] : kopfGlut;
         dinge.push({ y: y + (i ? 0 : 0.5), schatten: () => {
           schatten(x, y, 19 * gr * (1 + k * 0.6), farbe, 0.55);
           schatten(x, y, 15 * gr);
@@ -148,6 +175,65 @@ export function fieberMaler(ctx, { T, W, H, SP, ZE }, [atlas, boden]) {
       ctx.fillRect(k.x - 1.5, k.y - 1.5, 3, 3);
     }
     ctx.globalAlpha = 1;
+    if (nebel) ziehNebel(s);
+  }
+
+  // Mensch: hüpft in Panik auf der Stelle; kommt die Schlange näher, zittert er und ruft um Hilfe
+  function mensch(name, x, y, s, z) {
+    const weit = Math.hypot(z.futter.x - z.lage[0].x, z.futter.y - z.lage[0].y);
+    const angst = z.ende ? 0 : Math.max(0, Math.min(1, (8 - weit) / 6));
+    const sprung = Math.abs(Math.sin(s * 6)) * (2 + angst * 5);
+    ctx.save();
+    ctx.translate(x + Math.sin(s * 47) * angst * 1.3, y);
+    ctx.rotate(Math.sin(s * 6) * (0.05 + angst * 0.1));
+    if (z.lage[0].x > z.futter.x) ctx.scale(-1, 1); // rennt immer von der Schlange weg
+    sprite(name, 0, 0, 1.2, 1.2, sprung);
+    ctx.restore();
+    if (weit < 5 && !z.ende && !z.bereit) {
+      const ruf = ["HILFE!", "AAAH!", "NEIN!"][(z.futter.x + z.futter.y) % 3];
+      ctx.font = "bold 10px system-ui, sans-serif";
+      const b = ctx.measureText(ruf).width + 10;
+      const oben = y < 62; // am oberen Rand steht der Ruf unter der Figur
+      const bx = Math.max(6, Math.min(W - b - 6, x - b / 2));
+      const by = oben ? y + 12 : y - 56;
+      ctx.fillStyle = "#fff";
+      ctx.beginPath();
+      ctx.roundRect(bx, by, b, 15, 6);
+      ctx.moveTo(x - 4, by + (oben ? 1 : 14));
+      ctx.lineTo(x, by + (oben ? -5 : 20));
+      ctx.lineTo(x + 4, by + (oben ? 1 : 14));
+      ctx.fill();
+      ctx.fillStyle = "#b3122e";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(ruf, bx + b / 2, by + 8);
+      ctx.textAlign = "start";
+      ctx.textBaseline = "alphabetic";
+    }
+  }
+
+  // Nebelschwaden: einmal vorgemalt, ziehen nur noch als Bild durch
+  let schwade = null;
+  function ziehNebel(s) {
+    if (!schwade) {
+      schwade = document.createElement("canvas");
+      schwade.width = W / 2;
+      schwade.height = H / 2;
+      const c = schwade.getContext("2d");
+      for (let i = 0; i < 9; i++) {
+        const r = 34 + ((i * 17) % 30);
+        const x = r + ((i * 97) % (W / 2 - 2 * r)); // bleibt innerhalb, damit die Kachel nahtlos läuft
+        const y = (i * 61) % (H / 2);
+        const g = c.createRadialGradient(x, y, 0, x, y, r);
+        g.addColorStop(0, "rgba(190,215,205,0.17)");
+        g.addColorStop(1, "rgba(190,215,205,0)");
+        c.fillStyle = g;
+        c.fillRect(x - r, y - r, 2 * r, 2 * r);
+      }
+    }
+    const v = (s * 9) % W;
+    ctx.drawImage(schwade, v, 0, W, H);
+    ctx.drawImage(schwade, v - W, 0, W, H);
   }
 
   function kopf(x, y, sx, sy, z, k) {
@@ -177,7 +263,7 @@ export function fieberMaler(ctx, { T, W, H, SP, ZE }, [atlas, boden]) {
       const qy = ey + Math.sin(a) * r * 0.42;
       ctx.fillStyle = "#15101c";
       ctx.beginPath();
-      ctx.arc(qx, qy, r * 0.52, 0, 7);
+      ctx.arc(qx, qy, r * pupille, 0, 7);
       ctx.fill();
       ctx.fillStyle = "#fff";
       ctx.beginPath();

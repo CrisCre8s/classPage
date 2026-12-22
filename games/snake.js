@@ -19,11 +19,17 @@ const POWER_LIEGT = 8; // Sekunden, bis ein Power-up wieder verschwindet
 // im Moment des Ablaufens gegen die Wand fährt, ohne es noch sehen zu können
 const PORTAL_NACHLAUF = 0.8;
 
-// Zwei Designs: das klassische und „Fiebertraum“ (in Blender gerendert). Gleiche Regeln, gleiche Bestenliste.
+// Drei Designs: das klassische und zwei in Blender gerenderte. Gleiche Regeln, gleiche Bestenliste.
 const DESIGN_KEY = "snake-design";
+const DESIGNS = {
+  klassisch: { name: "Klassisch", friss: "die gelben Bits" },
+  fieber: { name: "Fiebertraum", friss: "alles, was leuchtet" },
+  zombie: { name: "Fiebertraum: Zombie-Apokalypse", friss: "die Menschen" },
+};
 function liesDesign() {
   try {
-    return localStorage.getItem(DESIGN_KEY) === "fieber" ? "fieber" : "klassisch";
+    const id = localStorage.getItem(DESIGN_KEY);
+    return Object.hasOwn(DESIGNS, id) ? id : "klassisch";
   } catch {
     return "klassisch";
   }
@@ -57,7 +63,7 @@ export function start({ canvas, stufe, passeCanvas, status, nachricht, ergebnis 
   // bewegt = Richtung des letzten ausgeführten Schritts (zum Prüfen auf Umdrehen)
   let bewegt;
   let design = liesDesign();
-  let maler = null; // zeichnet den Fiebertraum, sobald die Bilder da sind
+  const maler = {}; // je Blender-Design ein Zeichner, sobald seine Bilder da sind
   let beulen = []; // verschluckte Bissen wandern als Beule durch die Schlange (Position in Gliedern)
   let gestoppt = false;
   const DIREKT_BIS = 0.4; // so weit darf ein Schritt laufen, damit eine Eingabe noch sofort zählt
@@ -114,9 +120,9 @@ export function start({ canvas, stufe, passeCanvas, status, nachricht, ergebnis 
   }
 
   // Design-Auswahl in Start-, Pause- und Ende-Meldung
-  let ladeFehler = false;
+  let ladeFehler = ""; // Name des Designs, das nicht geladen werden konnte
   const wahl = () =>
-    `<div class="snake-design" role="group" aria-label="Design">${[["klassisch", "Klassisch"], ["fieber", "Fiebertraum"]].map(([id, name]) => `<button type="button" data-design="${id}" aria-pressed="${design === id}">${name}</button>`).join("")}</div>${ladeFehler ? `<p class="small">Fiebertraum konnte nicht geladen werden. Tippe zum erneuten Versuch noch mal darauf.</p>` : ""}`;
+    `<div class="snake-design" role="group" aria-label="Design">${Object.entries(DESIGNS).map(([id, { name }]) => `<button type="button" data-design="${id}" aria-pressed="${design === id}">${name}</button>`).join("")}</div>${ladeFehler ? `<p class="small">„${ladeFehler}“ konnte nicht geladen werden. Tippe zum erneuten Versuch noch mal darauf.</p>` : ""}`;
   let meldung = null; // baut die aktuelle Meldung neu, wenn sich das Design ändert
   const melde = (fn) => {
     meldung = fn;
@@ -124,17 +130,17 @@ export function start({ canvas, stufe, passeCanvas, status, nachricht, ergebnis 
   };
   function setzeDesign(id) {
     design = id;
-    ladeFehler = false;
+    ladeFehler = "";
     try {
       localStorage.setItem(DESIGN_KEY, id);
     } catch {}
-    if (id === "fieber" && !maler)
-      ladeFieber()
-        .then((b) => (maler = fieberMaler(ctx, { T, W, H, SP, ZE }, b)))
+    if (id !== "klassisch" && !maler[id])
+      ladeFieber(id)
+        .then((b) => (maler[id] = fieberMaler(ctx, { T, W, H, SP, ZE }, b, id)))
         .catch(() => {
-          if (gestoppt) return;
+          if (gestoppt || design !== id) return;
           design = "klassisch";
-          ladeFehler = true;
+          ladeFehler = DESIGNS[id].name;
           if (zustand !== "laeuft") melde(meldung);
         });
   }
@@ -187,7 +193,7 @@ export function start({ canvas, stufe, passeCanvas, status, nachricht, ergebnis 
     beulen = beulen.map((b) => b + 1).filter((b) => b < schlange.length);
     if (frisst) {
       beulen.push(0);
-      maler?.gefressen(futter);
+      maler[design]?.gefressen(futter);
       punkte += 10;
       tempo += S.plus;
       neuesFutter();
@@ -295,7 +301,7 @@ export function start({ canvas, stufe, passeCanvas, status, nachricht, ergebnis 
   function zeichneFieber(t) {
     const k = zustand === "laeuft" || zustand === "pause" ? Math.min(1, akku) : 0;
     const bald = effekt && effekt.rest < 1.2 && Math.floor(t / 110) % 2;
-    maler.zeichne(t, {
+    maler[design].zeichne(t, {
       lage: gliederLage(true),
       dir, futter, steine,
       item: item && !(item.rest < 2 && Math.floor(t / 120) % 2) ? item : null,
@@ -312,7 +318,7 @@ export function start({ canvas, stufe, passeCanvas, status, nachricht, ergebnis 
   }
 
   function zeichne(t) {
-    if (design === "fieber" && maler) return zeichneFieber(t);
+    if (maler[design]) return zeichneFieber(t);
     ctx.fillStyle = "#0f0e13";
     ctx.fillRect(0, 0, W, H);
     // feines Raster
@@ -463,8 +469,8 @@ export function start({ canvas, stufe, passeCanvas, status, nachricht, ergebnis 
 
   zustand = "bereit";
   neu();
-  if (design === "fieber") setzeDesign("fieber");
-  melde(() => `<p class="big">Snake</p><p>Friss ${design === "fieber" ? "alles, was leuchtet" : "die gelben Bits"}${S.waende ? ", die Wand ist tabu" : ", du kannst durch die Wände"}. Manchmal taucht ein Power-up auf: Uhr = 5 s Zeitlupe, Geist = 5 s durch dich selbst${S.waende ? ", Portal = 5 s durch die Wände" : ""}.</p><p class="small">Pfeiltaste, Wischen oder Klick zum Start</p>${wahl()}`);
+  if (design !== "klassisch") setzeDesign(design);
+  melde(() => `<p class="big">Snake</p><p>Friss ${DESIGNS[design].friss}${S.waende ? ", die Wand ist tabu" : ", du kannst durch die Wände"}. Manchmal taucht ein Power-up auf: Uhr = 5 s Zeitlupe, Geist = 5 s durch dich selbst${S.waende ? ", Portal = 5 s durch die Wände" : ""}.</p><p class="small">Pfeiltaste, Wischen oder Klick zum Start</p>${wahl()}`);
   raf = requestAnimationFrame(loop);
 
   return {

@@ -271,10 +271,12 @@ def koepfe():
             DATEN.setdefault("augen", {})[str(i)] = [[round(v.x, 4), round(1 - v.y, 4)] for v in pos]
     DATEN["augeR"] = round(AUGE_R / RAHMEN, 4)
 
-args = sys.argv[sys.argv.index("--") + 1:]
-if "alles" in args: args = [*DINGE, "kopf", "boden"]
-for n in args:
-    if n == "boden": boden()
-    elif n == "kopf": koepfe()
-    else: leeren(); DINGE[n](); rendere(n)
-    json.dump(DATEN, open(f"{OUT}/daten.json", "w"))
+def los(ordner_args):
+    args = ordner_args
+    if "alles" in args: args = [*DINGE, "kopf", "boden"]
+    for n in args:
+        if n == "boden": boden()
+        elif n == "kopf": koepfe()
+        else: leeren(); DINGE[n](); rendere(n)
+        json.dump(DATEN, open(f"{OUT}/daten.json", "w"))
+if __name__ == "__main__": los(sys.argv[sys.argv.index("--") + 1:])
