@@ -11,6 +11,9 @@ const FONT = "Bangers, 'Comic Sans MS', Impact, sans-serif";
 const RUFE_COMBO = ["", "", "NICE!", "SICK!", "RAD!", "WOW!", "MEGA!", "IRRE!", "LEGENDÄR!"];
 const GLITCH_FILTER = { noir: "grayscale(1) contrast(1.6) brightness(0.75)", manga: "grayscale(1) contrast(1.3) brightness(1.6)", zine: "sepia(0.7) contrast(1.3) brightness(1.15)", pixel: "saturate(1.8) contrast(1.2)" };
 
+// geladene Blender-Ebenen, bleiben über Spielneustarts erhalten
+const BLENDER_BILDER = new Map();
+
 export function erstelleRenderer(canvas, einst) {
   const ctx = canvas.getContext("2d", { alpha: false });
   const grob = matchMedia("(pointer: coarse)").matches;
@@ -77,9 +80,33 @@ export function erstelleRenderer(canvas, einst) {
   };
 
   // ---------- Hintergrund-Kacheln ----------
+  // In Blender gerenderte Ebenen (Comic-Look, nahtlos kachelbar). Bis sie geladen sind, gilt die gemalte Fassung.
+  function blenderBild(welt, ebene) {
+    const key = `${welt}-${ebene}`;
+    let img = BLENDER_BILDER.get(key);
+    if (!img) {
+      img = new Image();
+      img.decoding = "async";
+      img.onload = () => {
+        r.tiles.delete(`${welt}||${ebene}`);
+        // Glitch-Varianten bauen auf der normalen Ebene auf
+        for (const k of [...r.tiles.keys()]) if (k.startsWith(`${welt}|`) && k.endsWith(`|${ebene}`)) r.tiles.delete(k);
+      };
+      img.src = `/skater/welt${welt}-${ebene}.webp`;
+      BLENDER_BILDER.set(key, img);
+    }
+    return img.complete && img.naturalWidth > 0 ? img : null;
+  }
   function tile(welt, stil, ebene) {
     const key = `${welt}|${stil || ""}|${ebene}`;
     let t = r.tiles.get(key);
+    if (!t && !stil) {
+      const bild = blenderBild(welt, ebene);
+      if (bild) {
+        r.tiles.set(key, bild);
+        return bild;
+      }
+    }
     if (!t) {
       const sk = Math.min(1.25, r.k);
       if (welt === 5 && stil) {

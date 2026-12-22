@@ -20,6 +20,7 @@ export function start({ dom, status, ergebnis }) {
   dom.innerHTML = `
     <div class="skater">
       <canvas class="sk-canvas" aria-label="Stick-Skater – Spielfläche"></canvas>
+      <img class="sk-held" src="/skater/titel-skater.webp" alt="" aria-hidden="true" />
       <div class="sk-ui" hidden></div>
       <div class="sk-touch" hidden>
         <button type="button" class="sk-tk" data-seite="knopfL" aria-label="Bremsen (beim Grinden: Balance links)">◀</button>
