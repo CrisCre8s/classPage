@@ -1,5 +1,5 @@
 // Snake-Designs aus Blender (Quellen: blender/snake):
-// „Fiebertraum“ – Götterspeise-Schlange auf Küchenboden, „Zombie-Apokalypse Fiebertraum“ – Zombie-Schlange jagt Menschen.
+// „Fiebertraum“ – Götterspeise-Schlange auf Küchenboden, „Zombie-Apokalypse“ – untote Schlange jagt nachts Menschen.
 // Nur Darstellung – Regeln, Tempo und Trefferflächen bleiben die von snake.js.
 import { ATLAS as FIEBER } from "./snake-fieber-daten.js";
 import { ATLAS as ZOMBIE } from "./snake-zombie-daten.js";
@@ -21,12 +21,12 @@ const THEMEN = {
     essen: ["koch", "bauarbeiter", "buero", "joggerin", "astronaut", "oma"],
     hindernis: ["grab", "tonne", "sperre"],
     power: { langsam: "wecker", geist: "geist", wand: "gully" },
-    glut: ["150,255,60", "90,230,110", "180,255,70", "110,240,130", "80,220,120", "160,250,60"],
-    kopfGlut: "170,255,60",
+    glut: ["0,0,0", "0,0,0", "0,0,0", "0,0,0", "0,0,0", "0,0,0"],
+    kopfGlut: "0,0,0",
+    koerper: [0, 1, 3, 4, 1, 2, 0, 4, 3, 1, 2, 4], // Reihenfolge der fünf Körperstücke; sie drehen sich mit, am Ende sitzt ein Schwanz
     wand: ["#17171d", "#ffd400"], // Absperrband
-    pupille: 0.34,
     menschen: true, // laufen umher, haben Angst und hinterlassen Blut
-    nebel: true,
+    nacht: true, // Dunkelheit mit Lichtinseln, glühende Augen, Nebel, fernes Wetterleuchten
   },
 };
 
@@ -42,13 +42,15 @@ const bilder = {};
 export const ladeFieber = (id) => (bilder[id] ||= Promise.all([lade(`${id}.webp`), lade(`${id}-boden.webp`)]).catch((e) => (delete bilder[id], Promise.reject(e))));
 
 export function fieberMaler(ctx, { T, W, H, SP, ZE }, [atlas, boden], id) {
-  const { ATLAS, essen, hindernis, power, glut, kopfGlut, wand, pupille, menschen, nebel } = THEMEN[id];
+  const { ATLAS, essen, hindernis, power, glut, kopfGlut, wand, pupille, menschen, nacht, koerper } = THEMEN[id];
   const Z = ATLAS.zelle;
+  const KOPF = koerper ? 1.42 : 1.12; // Größe des Kopfes
   const GR = ATLAS.felder * T; // Kantenlänge eines Sprites auf dem Spielfeld
   const ruhig = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let winkel = null; // sichtbarer Blickwinkel des Kopfes, dreht sich weich zur Laufrichtung
   let zuletzt = 0;
   let endeSeit = null;
+  let ausgeblutet = 0; // so viele Glieder haben beim Ende schon ihre Blutlache
   let kruemel = [];
 
   // Sprite mit dem Bodenpunkt auf (x, y); sx/sy stauchen es vom Boden aus (Wackeln)
@@ -82,7 +84,7 @@ export function fieberMaler(ctx, { T, W, H, SP, ZE }, [atlas, boden], id) {
     ctx.setLineDash([]);
   }
 
-  // Blut bleibt bis zum nächsten Spiel liegen: es wird einmal auf diese Ebene gemalt, danach kostet es nur noch ein Bild
+  // Blut bleibt bis zum nächsten Spiel liegen: es wird einmal auf eine Kopie des Bodens gemalt und kostet danach nichts mehr
   let blut = null;
   let spur = null; // die Schlange zieht nach dem Biss noch ein paar Felder Blut hinter sich her
   function aufBoden(malen) {
@@ -90,7 +92,9 @@ export function fieberMaler(ctx, { T, W, H, SP, ZE }, [atlas, boden], id) {
       blut = document.createElement("canvas");
       blut.width = W * 2;
       blut.height = H * 2;
-      blut.getContext("2d").scale(2, 2);
+      const c = blut.getContext("2d");
+      c.scale(2, 2);
+      c.drawImage(boden, 0, 0, W, H);
     }
     malen(blut.getContext("2d"));
   }
@@ -107,7 +111,7 @@ export function fieberMaler(ctx, { T, W, H, SP, ZE }, [atlas, boden], id) {
     });
   }
   function leeren() {
-    blut?.getContext("2d").clearRect(0, 0, W, H);
+    blut?.getContext("2d").drawImage(boden, 0, 0, W, H);
     spur = null;
     kruemel = [];
   }
@@ -115,14 +119,14 @@ export function fieberMaler(ctx, { T, W, H, SP, ZE }, [atlas, boden], id) {
   function gefressen(h, dir) {
     const [x, y] = mitte({ x: h.vx + (h.x - h.vx) * h.p, y: h.vy + (h.y - h.vy) * h.p });
     if (menschen) {
-      fleck(x, y, 1 + Math.random() * 0.35);
+      fleck(x, y, 1.1 + Math.random() * 0.45);
       spur = { rest: 6, feld: "" };
     }
     if (ruhig) return;
     for (let i = 0; i < (menschen ? 34 : 14); i++) {
       const a = Math.random() * 6.28;
       // Blut spritzt vor allem in Laufrichtung und bleibt liegen, wo es landet
-      if (menschen) kruemel.push({ x, y, z: 10, vx: Math.cos(a) * (20 + Math.random() * 75) + dir.x * 45, vy: Math.sin(a) * (15 + Math.random() * 55) + dir.y * 35, vz: 70 + Math.random() * 110, r: 1 + Math.random() * 2.1, blut: true, t: 0 });
+      if (menschen) kruemel.push({ x: x + Math.cos(a) * 9, y: y + Math.sin(a) * 6, z: 4 + Math.random() * 18, vx: Math.cos(a) * (20 + Math.random() * 75) + dir.x * 45, vy: Math.sin(a) * (15 + Math.random() * 55) + dir.y * 35, vz: 70 + Math.random() * 110, r: 1 + Math.random() * 2.1, blut: true, t: 0 });
       else kruemel.push({ x, y: y - 8, vx: Math.cos(a) * (30 + Math.random() * 70), vy: Math.sin(a) * 40 - 70, t: 0, f: `rgb(${glut[i % 6]})` });
     }
   }
@@ -131,8 +135,7 @@ export function fieberMaler(ctx, { T, W, H, SP, ZE }, [atlas, boden], id) {
     const dt = Math.min(0.1, (t - (zuletzt || t)) / 1000);
     zuletzt = t;
     const s = ruhig ? 0 : t / 1000;
-    ctx.drawImage(boden, 0, 0, W, H);
-    if (blut) ctx.drawImage(blut, 0, 0, W, H);
+    ctx.drawImage(blut || boden, 0, 0, W, H);
     if (z.zeitlupe) {
       ctx.fillStyle = "rgba(40, 90, 220, 0.28)";
       ctx.fillRect(0, 0, W, H);
@@ -140,7 +143,10 @@ export function fieberMaler(ctx, { T, W, H, SP, ZE }, [atlas, boden], id) {
     if (z.waende) rand(t, z.portal, z.portalWarnt);
 
     if (z.ende) endeSeit ??= t;
-    else endeSeit = null;
+    else {
+      endeSeit = null;
+      ausgeblutet = 0;
+    }
     const platt = endeSeit == null ? 0 : (t - endeSeit) / 1000;
 
     // Kopf weich drehen (kürzester Weg)
@@ -176,7 +182,7 @@ export function fieberMaler(ctx, { T, W, H, SP, ZE }, [atlas, boden], id) {
       const [x, y] = mitte(h);
       const p = 0.5 + 0.5 * Math.sin(s * 5);
       dinge.push({ y, schatten: () => {
-        schatten(x, y, 24 + p * 5, "255,255,210", 0.95);
+        schatten(x, y, 24 + p * 5, "255,255,210", nacht ? 0.35 : 0.95);
         schatten(x, y, 14);
       }, mal: () => {
         const name = essen[h.art];
@@ -189,25 +195,48 @@ export function fieberMaler(ctx, { T, W, H, SP, ZE }, [atlas, boden], id) {
       dinge.push({ y, schatten: () => schatten(x, y, 30, z.item.art === "langsam" ? "120,70,255" : z.item.art === "geist" ? "255,255,255" : "0,255,140", 0.9), mal: () => sprite(power[z.item.art], x, y, 1.1, 1.1, 4 + Math.sin(s * 3) * 3) });
     }
     const letztes = z.lage.length - 1;
+    // Richtung eines Körperstücks: vom Hintermann zum Vordermann (über den Rand hinweg der kurze Weg)
+    const kurz = (d, n) => (d > n / 2 ? d - n : d < -n / 2 ? d + n : d);
+    const richtung = (i) => {
+      const a = z.lage[Math.max(0, i - 1)];
+      const b = z.lage[Math.min(letztes, i + 1)];
+      return Math.atan2(-kurz(a.y - b.y, ZE), kurz(a.x - b.x, SP));
+    };
     z.lage.forEach((g, i) => {
-      // Randdurchgang: angeschnittene Glieder auf beiden Seiten zeigen
-      for (const ox of g.x < 0 ? [0, SP] : g.x > SP - 1 ? [0, -SP] : [0]) for (const oy of g.y < 0 ? [0, ZE] : g.y > ZE - 1 ? [0, -ZE] : [0]) {
+      // Randdurchgang: angeschnittene Glieder auf beiden Seiten zeigen (den Kopf nur, wenn er wirklich durch darf)
+      const zu = !i && z.waende && !z.portal;
+      for (const ox of zu ? [0] : g.x < 0 ? [0, SP] : g.x > SP - 1 ? [0, -SP] : [0]) for (const oy of zu ? [0] : g.y < 0 ? [0, ZE] : g.y > ZE - 1 ? [0, -ZE] : [0]) {
         const [x, y] = mitte({ x: g.x + ox, y: g.y + oy });
         // Wackeln läuft als Welle durch die Schlange, Verschlucktes als Beule
-        const w = Math.sin(s * 9 - i * 0.9) * 0.055;
+        const w = koerper ? 0 : Math.sin(s * 9 - i * 0.9) * 0.055;
         const beule = z.beulen.reduce((m, b) => Math.max(m, 1 - Math.abs(b - i) / 1.3), 0) * 0.32;
-        const duenn = i ? Math.min(1, 0.8 + (letztes - i) * 0.07) : 1; // Schwanz läuft dünner aus
+        const duenn = koerper ? 1 : i ? Math.min(1, 0.8 + (letztes - i) * 0.07) : 1; // Schwanz läuft dünner aus
         const k = Math.max(0, Math.min(1, (platt - i * 0.04) * 6)); // beim Ende klatscht einer nach dem anderen platt
-        const gr = 1.12 * duenn * (1 + beule);
-        const sx = gr * (1 + w) * (1 + k * 0.45);
-        const sy = gr * (1 - w) * (1 - k * 0.62);
+        const gr = (i ? 1.12 : KOPF) * duenn * (1 + beule);
+        const sx = gr * (1 + w) * (1 + k * (koerper ? 0.06 : 0.45));
+        const sy = gr * (1 - w) * (1 - k * (koerper ? 0.22 : 0.62)); // Knochen sacken nur zusammen
+        if (koerper && k > 0.5 && ox === 0 && oy === 0 && i === ausgeblutet) {
+          fleck(x, y, 0.8 + Math.random() * 0.3);
+          ausgeblutet++;
+        }
+        let px = x;
+        let py = y;
+        let teil = `glied${(i - 1) % 6}`;
+        if (koerper && i) {
+          const a = richtung(i);
+          const q = Math.sin(s * 7 - i * 0.8) * 1.6 * (z.ende || z.bereit ? 0 : 1); // schlängelt quer zur Laufrichtung
+          px += Math.sin(a) * q;
+          py += Math.cos(a) * q;
+          const dreh = (n, voll) => ((Math.round((a / voll) * n) % n) + n) % n;
+          teil = i === letztes ? `schwanz-${dreh(16, 2 * Math.PI)}` : `glied${koerper[(i - 1) % koerper.length]}-${dreh(8, Math.PI)}`;
+        }
         const farbe = i ? glut[(i - 1) % 6] : kopfGlut;
-        dinge.push({ y: y + (i ? 0 : 0.5), schatten: () => {
+        dinge.push({ y: y + (i ? 0 : koerper ? T + 1 : 0.5), schatten: () => {
           schatten(x, y, 19 * gr * (1 + k * 0.6), farbe, 0.55);
           schatten(x, y, 15 * gr);
         }, mal: () => {
           ctx.globalAlpha = z.geist ? 0.5 : 1;
-          if (i) sprite(`glied${(i - 1) % 6}`, x, y, sx, sy);
+          if (i) sprite(teil, px, py, sx, sy);
           else kopf(x, y, sx, sy, z, k, ziel);
           ctx.globalAlpha = 1;
         } });
@@ -247,7 +276,9 @@ export function fieberMaler(ctx, { T, W, H, SP, ZE }, [atlas, boden], id) {
       ctx.fillRect(k.x - 1.5, k.y - 1.5, 3, 3);
     }
     ctx.globalAlpha = 1;
-    if (nebel) ziehNebel(s);
+    if (nacht) {
+      dunkelheit(t, s, z, platt);
+    }
   }
 
   // Mensch: läuft mit drei Ansichten und drei Laufbildern; kommt die Schlange näher, zittert er, der nächste ruft um Hilfe
@@ -264,35 +295,106 @@ export function fieberMaler(ctx, { T, W, H, SP, ZE }, [atlas, boden], id) {
     ctx.restore();
     if (ruft && weit < 5 && !z.ende && !z.bereit) {
       const ruf = ["HILFE!", "AAAH!", "NEIN!"][h.art % 3];
-      ctx.font = "bold 10px system-ui, sans-serif";
+      ctx.font = "900 12px system-ui, sans-serif";
       const b = ctx.measureText(ruf).width + 10;
-      const oben = y < 62; // am oberen Rand steht der Ruf unter der Figur
-      const bx = Math.max(6, Math.min(W - b - 6, x - b / 2));
-      const by = oben ? y + 12 : y - 56;
-      ctx.fillStyle = "#fff";
-      ctx.beginPath();
-      ctx.roundRect(bx, by, b, 15, 6);
-      ctx.moveTo(x - 4, by + (oben ? 1 : 14));
-      ctx.lineTo(x, by + (oben ? -5 : 20));
-      ctx.lineTo(x + 4, by + (oben ? 1 : 14));
-      ctx.fill();
-      ctx.fillStyle = "#b3122e";
+      const bx = Math.max(6 + b / 2, Math.min(W - 6 - b / 2, x)) + Math.sin(s * 53) * 1.2 * angst;
+      const by = (y < 62 ? y + 18 : y - 50) + Math.sin(s * 61) * 1.2 * angst;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillText(ruf, bx + b / 2, by + 8);
+      ctx.lineJoin = "round";
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = "#12060a";
+      ctx.strokeText(ruf, bx, by);
+      ctx.fillStyle = "#ff3b30";
+      ctx.fillText(ruf, bx, by);
       ctx.textAlign = "start";
       ctx.textBaseline = "alphabetic";
     }
   }
 
+  // Nacht: dunkle Ebene, aus der Schlange, Menschen, Feuer und Power-ups Licht herausschneiden (grob aufgelöst, das macht die Ränder weich)
+  let dunkel = null;
+  // Lichtkegel einmal vormalen und nur noch als Bild stempeln: viel billiger als ein Verlauf pro Licht und Bild
+  const kegel = {};
+  const lampe = (farbe) =>
+    (kegel[farbe] ||= (() => {
+      const k = document.createElement("canvas");
+      k.width = k.height = 64;
+      const c = k.getContext("2d");
+      const g = c.createRadialGradient(32, 32, 4, 32, 32, 32);
+      g.addColorStop(0, `rgba(${farbe},1)`);
+      g.addColorStop(0.5, `rgba(${farbe},0.5)`);
+      g.addColorStop(1, `rgba(${farbe},0)`);
+      c.fillStyle = g;
+      c.fillRect(0, 0, 64, 64);
+      return k;
+    })());
+  let blitz = { naechster: 6000, ab: -1e9 };
+  function dunkelheit(t, s, z, platt) {
+    if (!dunkel) {
+      dunkel = document.createElement("canvas");
+      dunkel.width = W / 4;
+      dunkel.height = H / 4;
+    }
+    const c = dunkel.getContext("2d");
+    c.setTransform(0.25, 0, 0, 0.25, 0, 0);
+    c.globalAlpha = 1;
+    c.globalCompositeOperation = "copy";
+    // selten und weich: ein einzelnes fernes Aufleuchten, kein Flackern
+    if (!ruhig && t > blitz.naechster) blitz = { ab: t, naechster: t + 14000 + Math.random() * 16000 };
+    const hell = Math.max(0, 1 - (t - blitz.ab) / 900) * Math.min(1, (t - blitz.ab) / 120);
+    c.fillStyle = `rgba(5, 5, 12, ${0.58 - 0.28 * hell})`;
+    c.fillRect(0, 0, W, H);
+    c.globalCompositeOperation = "destination-out";
+    const licht = (p, r, a, hoch = 12) => {
+      const [x, y0] = mitte(p);
+      const y = y0 - hoch;
+      c.globalAlpha = a;
+      c.drawImage(lampe("0,0,0"), x - r, y - r, 2 * r, 2 * r);
+    };
+    licht(z.lage[0], 105, 0.9);
+    z.lage.forEach((g, i) => i && licht(g, 34, 0.55, 8));
+    for (const h of z.happen) licht(h, 58, 0.95);
+    if (z.item) licht(z.item, 62, 0.95);
+    for (const h of z.steine) {
+      if ((h.x * 7 + h.y * 3) % 3 === 1) licht(h, 84 + Math.sin(s * 11 + h.x) * 4 + Math.sin(s * 17 + h.y) * 3, 0.9);
+      else licht(h, 34, 0.6); // Hindernisse bleiben immer erkennbar
+    }
+    c.globalAlpha = 1;
+    c.globalCompositeOperation = "source-over";
+    ziehNebel(c, s); // Nebel gleich mit in diese Ebene, spart zwei bildfüllende Zeichenvorgänge
+    ctx.drawImage(dunkel, 0, 0, W, H);
+
+    ctx.globalCompositeOperation = "lighter";
+    const schein = (x, y, r, farbe, a) => {
+      ctx.globalAlpha = a;
+      ctx.drawImage(lampe(farbe), x - r, y - r, 2 * r, 2 * r);
+    };
+    for (const h of z.steine)
+      if ((h.x * 7 + h.y * 3) % 3 === 1) {
+        const [x, y] = mitte(h);
+        schein(x, y - 18, 40, "255,110,20", 0.3 + 0.05 * Math.sin(s * 13 + h.x));
+      }
+    // Augen glühen durch die Nacht und verlöschen beim Ende
+    const glut = Math.max(0, 1 - platt * 0.8) * (0.75 + 0.2 * Math.sin(s * 4));
+    if (glut > 0) {
+      const [x, y] = mitte(z.lage[0]);
+      const [ax, ay] = ATLAS.anker;
+      for (const [px, py] of ATLAS.augen[kopfBild()]) schein(x + (px - ax) * GR * KOPF, y + (py - ay) * GR * KOPF, 10, "255,30,5", glut * 0.6);
+    }
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = "source-over";
+  }
+
   // Nebelschwaden: einmal vorgemalt, ziehen nur noch als Bild durch
   let schwade = null;
-  function ziehNebel(s) {
+  function ziehNebel(c2, s) {
     if (!schwade) {
       schwade = document.createElement("canvas");
-      schwade.width = W / 2;
-      schwade.height = H / 2;
+      schwade.width = W / 4;
+      schwade.height = H / 4;
       const c = schwade.getContext("2d");
+      c.scale(0.5, 0.5);
       for (let i = 0; i < 9; i++) {
         const r = 34 + ((i * 17) % 30);
         const x = r + ((i * 97) % (W / 2 - 2 * r)); // bleibt innerhalb, damit die Kachel nahtlos läuft
@@ -305,14 +407,16 @@ export function fieberMaler(ctx, { T, W, H, SP, ZE }, [atlas, boden], id) {
       }
     }
     const v = (s * 9) % W;
-    ctx.drawImage(schwade, v, 0, W, H);
-    ctx.drawImage(schwade, v - W, 0, W, H);
+    c2.drawImage(schwade, v, 0, W, H);
+    c2.drawImage(schwade, v - W, 0, W, H);
   }
 
+  const kopfBild = () => ((Math.round((winkel / (2 * Math.PI)) * 16) % 16) + 16) % 16;
   function kopf(x, y, sx, sy, z, k, ziel) {
-    const n = ((Math.round((winkel / (2 * Math.PI)) * 16) % 16) + 16) % 16;
+    const n = kopfBild();
     const nah = ziel && Math.hypot(ziel.x - z.lage[0].x, ziel.y - z.lage[0].y) < 3.2;
     sprite(`kopf${nah || z.ende ? 1 : 0}-${n}`, x, y, sx, sy);
+    if (!pupille) return; // Augen sind mitgerendert
     // Pupillen: schauen dem Essen hinterher, beim Ende werden sie zu Kreuzen
     const [ax, ay] = ATLAS.anker;
     const r = ATLAS.augeR * GR;

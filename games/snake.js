@@ -26,7 +26,7 @@ const DESIGN_KEY = "snake-design";
 const DESIGNS = {
   klassisch: { name: "Klassisch", friss: "die gelben Bits" },
   fieber: { name: "Fiebertraum", friss: "alles, was leuchtet" },
-  zombie: { name: "Zombie-Apokalypse Fiebertraum", friss: "die Menschen, bevor sie weglaufen", menschen: 3 },
+  zombie: { name: "Zombie-Apokalypse", friss: "die Menschen, bevor sie weglaufen", menschen: 3 },
 };
 function liesDesign() {
   try {
