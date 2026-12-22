@@ -109,12 +109,15 @@ def kopf(offen):
 F.kopf = kopf
 
 # ---------- Menschen (Comic, Arme hoch, Mund auf) ----------
+SCHRITT = 0
 def mensch(haut_f, hemd, hose, haare=None, schuh="#2a2438", lange=False):
     h, o, u = mat(haut_f, .45, 0, .2, .25), mat(hemd, .55, 0, .15), mat(hose, .6, 0, .1)
-    for s, vor in ((-1, -.1), (1, .06)):
-        rohr([(s * .1, 0, .42), (s * .14, vor * .5, .22), (s * .15, vor, .08)], .085, u if not lange else h)
-        kugel((s * .16, vor - .05, .055), .09, mat(schuh, .3), (.9, 1.4, .65))
-        rohr([(s * .16, 0, .68), (s * .36, -.03, .72), (s * .42, -.05, .92)], .07, o); kugel((s * .43, -.06, 1.0), .085, h)
+    for s in (-1, 1):                    # SCHRITT -1/0/1: Beine und Arme schwingen gegengleich
+        vor = -s * SCHRITT * .2; hoch = .13 if SCHRITT == s else 0
+        rohr([(s * .1, 0, .42), (s * .13, vor * .5 - hoch * .5, .24 + hoch * .5), (s * .13, vor, .08 + hoch)], .085, u if not lange else h)
+        kugel((s * .14, vor - .05, .06 + hoch), .09, mat(schuh, .3), (.9, 1.4, .65))
+        a = s * SCHRITT * .07
+        rohr([(s * .16, 0, .68), (s * .36, -.03, .72), (s * .42, -.05, .92 + a)], .07, o); kugel((s * .43, -.06, 1.0 + a), .085, h)
     profil([(.02, .3), (.2, .3), (.23, .36), (.23, .55), (.19, .72), (.1, .78), (.02, .79)], o)
     if lange: profil([(.02, .2), (.32, .2), (.28, .3), (.21, .48), (.02, .5)], u)
     kugel((0, 0, 1.04), .29, h, (1, .95, 1))
@@ -147,6 +150,30 @@ def oma():
     kugel((0, .12, 1.4), .15, g); [kugel((.27 * math.cos(a), .03, 1.1 + .24 * math.sin(a)), .1, g) for a in (.3, 1.0, 2.1, 2.85)]
     for x in (-.11, .11): ring((x, -.285, 1.15), .11, .018, mat("#ffcf3a", .2, .8), (math.pi / 2, 0, 0))
     rohr([(.44, -.08, .85), (.48, -.1, 1.25), (.55, -.1, 1.42), (.66, -.1, 1.36)], .032, mat("#8a4b22", .3, 0, .8))
+
+MENSCHEN = "koch bauarbeiter buero joggerin astronaut oma".split()
+def menschen(name):
+    """Je Mensch drei Ansichten (v vorn, h hinten, s nach rechts) mit je drei Laufbildern."""
+    global SCHRITT
+    for k, SCHRITT in enumerate((-1, 0, 1)):
+        leeren(); globals()[name]()
+        leer = bpy.data.objects.new("dreh", None); S.collection.objects.link(leer)
+        for o in TEILE: o.parent = leer
+        for ansicht, w in (("v", 0), ("s", math.radians(68)), ("h", math.pi)):
+            leer.rotation_euler = (0, 0, w); bpy.context.view_layer.update(); rendere(f"{name}-{ansicht}{k}")
+    SCHRITT = 0
+
+# ---------- Blut (Comic, flach auf der Straße) ----------
+def blut(i):
+    rnd = random.Random(40 + i); b = bpy.data.metaballs.new("blut"); b.resolution = b.render_resolution = .035; b.threshold = .5
+    def tropfen(x, y, r): e = b.elements.new(); e.co = (x, y, 0); e.radius = r
+    gross = i < 4
+    for _ in range(9 if gross else 3): tropfen(rnd.gauss(0, .2 if gross else .1), rnd.gauss(0, .17 if gross else .08), rnd.uniform(.25, .42) if gross else rnd.uniform(.14, .24))
+    for k in range(11 if gross else 5):          # Spritzer nach außen, jeder mit Schweif
+        a = k * 6.28 / (11 if gross else 5) + rnd.uniform(-.25, .25); weit = rnd.uniform(.5, .92) if gross else rnd.uniform(.25, .5)
+        for q in range(4): tropfen(math.cos(a) * weit * (.45 + q * .18), math.sin(a) * weit * (.45 + q * .18), .09 + .03 * abs(q - 1.5))
+        tropfen(math.cos(a) * weit * 1.08, math.sin(a) * weit * 1.08, rnd.uniform(.1, .17) if gross else .09)
+    o = bpy.data.objects.new("blut", b); S.collection.objects.link(o); o.scale = (1, 1, .28); b.materials.append(mat("#7d0710", .12, 0, 1)); TEILE.append(o)
 
 # ---------- Hindernisse ----------
 def flammen(z, n, seed, r):
@@ -216,6 +243,10 @@ def strasse():
     licht((3, 16 * T, 13), 12, 1500, (.62, .74, 1), (12, 8 * T, 0)); licht((22, 3, 8), 6, 420, (1, .72, .4), (18, 6 * T, 0)); licht((3, 2, 7), 5, 180, (.5, 1, .55), (6, 6 * T, 0))
     S.render.filepath = f"{OUT}/boden.png"; bpy.ops.render.render(write_still=True)
 F.boden = strasse
-NAMEN = "koch bauarbeiter buero joggerin astronaut oma grab tonne sperre wecker geist gully".split()
-F.DINGE = {f"glied{i}": (lambda i=i: glied(i)) for i in range(6)} | {n: globals()[n] for n in NAMEN}
-if __name__ == "__main__": F.los(sys.argv[sys.argv.index("--") + 1:])
+NAMEN = "grab tonne sperre wecker geist gully".split()
+F.DINGE = {f"glied{i}": (lambda i=i: glied(i)) for i in range(6)} | {n: globals()[n] for n in NAMEN} | {f"blut{i}": (lambda i=i: blut(i)) for i in range(6)}
+if __name__ == "__main__":
+    args = sys.argv[sys.argv.index("--") + 1:]
+    for n in MENSCHEN:
+        if n in args or "alles" in args: menschen(n)
+    F.los([a for a in args if a not in MENSCHEN])

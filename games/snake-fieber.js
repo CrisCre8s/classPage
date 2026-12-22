@@ -1,5 +1,5 @@
 // Snake-Designs aus Blender (Quellen: blender/snake):
-// „Fiebertraum“ – Götterspeise-Schlange auf Küchenboden, „Fiebertraum: Zombie-Apokalypse“ – Zombie-Schlange jagt Menschen.
+// „Fiebertraum“ – Götterspeise-Schlange auf Küchenboden, „Zombie-Apokalypse Fiebertraum“ – Zombie-Schlange jagt Menschen.
 // Nur Darstellung – Regeln, Tempo und Trefferflächen bleiben die von snake.js.
 import { ATLAS as FIEBER } from "./snake-fieber-daten.js";
 import { ATLAS as ZOMBIE } from "./snake-zombie-daten.js";
@@ -25,7 +25,7 @@ const THEMEN = {
     kopfGlut: "170,255,60",
     wand: ["#17171d", "#ffd400"], // Absperrband
     pupille: 0.34,
-    flucht: true, // das Essen hat Angst
+    menschen: true, // laufen umher, haben Angst und hinterlassen Blut
     nebel: true,
   },
 };
@@ -42,7 +42,7 @@ const bilder = {};
 export const ladeFieber = (id) => (bilder[id] ||= Promise.all([lade(`${id}.webp`), lade(`${id}-boden.webp`)]).catch((e) => (delete bilder[id], Promise.reject(e))));
 
 export function fieberMaler(ctx, { T, W, H, SP, ZE }, [atlas, boden], id) {
-  const { ATLAS, essen, hindernis, power, glut, kopfGlut, wand, pupille, flucht, nebel } = THEMEN[id];
+  const { ATLAS, essen, hindernis, power, glut, kopfGlut, wand, pupille, menschen, nebel } = THEMEN[id];
   const Z = ATLAS.zelle;
   const GR = ATLAS.felder * T; // Kantenlänge eines Sprites auf dem Spielfeld
   const ruhig = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -82,11 +82,48 @@ export function fieberMaler(ctx, { T, W, H, SP, ZE }, [atlas, boden], id) {
     ctx.setLineDash([]);
   }
 
-  function gefressen(futter) {
-    const [x, y] = mitte(futter);
-    if (!ruhig) for (let i = 0; i < 14; i++) {
+  // Blut bleibt bis zum nächsten Spiel liegen: es wird einmal auf diese Ebene gemalt, danach kostet es nur noch ein Bild
+  let blut = null;
+  let spur = null; // die Schlange zieht nach dem Biss noch ein paar Felder Blut hinter sich her
+  function aufBoden(malen) {
+    if (!blut) {
+      blut = document.createElement("canvas");
+      blut.width = W * 2;
+      blut.height = H * 2;
+      blut.getContext("2d").scale(2, 2);
+    }
+    malen(blut.getContext("2d"));
+  }
+  function fleck(x, y, gr, klein, a = 0.92) {
+    const n = ATLAS.index[`blut${klein ? 4 + Math.floor(Math.random() * 2) : Math.floor(Math.random() * 4)}`];
+    const [ax, ay] = ATLAS.anker;
+    aufBoden((c) => {
+      c.save();
+      c.translate(x, y);
+      if (Math.random() < 0.5) c.scale(-1, 1);
+      c.globalAlpha = a;
+      c.drawImage(atlas, (n % ATLAS.spalten) * Z, Math.floor(n / ATLAS.spalten) * Z, Z, Z, -ax * GR * gr, -ay * GR * gr, GR * gr, GR * gr);
+      c.restore();
+    });
+  }
+  function leeren() {
+    blut?.getContext("2d").clearRect(0, 0, W, H);
+    spur = null;
+    kruemel = [];
+  }
+
+  function gefressen(h, dir) {
+    const [x, y] = mitte({ x: h.vx + (h.x - h.vx) * h.p, y: h.vy + (h.y - h.vy) * h.p });
+    if (menschen) {
+      fleck(x, y, 1 + Math.random() * 0.35);
+      spur = { rest: 6, feld: "" };
+    }
+    if (ruhig) return;
+    for (let i = 0; i < (menschen ? 34 : 14); i++) {
       const a = Math.random() * 6.28;
-      kruemel.push({ x, y: y - 8, vx: Math.cos(a) * (30 + Math.random() * 70), vy: Math.sin(a) * 40 - 70, t: 0, f: `rgb(${glut[i % 6]})` });
+      // Blut spritzt vor allem in Laufrichtung und bleibt liegen, wo es landet
+      if (menschen) kruemel.push({ x, y, z: 10, vx: Math.cos(a) * (20 + Math.random() * 75) + dir.x * 45, vy: Math.sin(a) * (15 + Math.random() * 55) + dir.y * 35, vz: 70 + Math.random() * 110, r: 1 + Math.random() * 2.1, blut: true, t: 0 });
+      else kruemel.push({ x, y: y - 8, vx: Math.cos(a) * (30 + Math.random() * 70), vy: Math.sin(a) * 40 - 70, t: 0, f: `rgb(${glut[i % 6]})` });
     }
   }
 
@@ -95,6 +132,7 @@ export function fieberMaler(ctx, { T, W, H, SP, ZE }, [atlas, boden], id) {
     zuletzt = t;
     const s = ruhig ? 0 : t / 1000;
     ctx.drawImage(boden, 0, 0, W, H);
+    if (blut) ctx.drawImage(blut, 0, 0, W, H);
     if (z.zeitlupe) {
       ctx.fillStyle = "rgba(40, 90, 220, 0.28)";
       ctx.fillRect(0, 0, W, H);
@@ -111,6 +149,20 @@ export function fieberMaler(ctx, { T, W, H, SP, ZE }, [atlas, boden], id) {
     const diff = Math.atan2(Math.sin(soll - winkel), Math.cos(soll - winkel));
     winkel += diff * Math.min(1, dt * 22);
 
+    // nächster Happen: dorthin schauen die Augen, davor geht das Maul auf
+    const abstand = (h) => Math.hypot(h.x - z.lage[0].x, h.y - z.lage[0].y);
+    const ziel = z.happen.reduce((a, b) => (a && abstand(a) <= abstand(b) ? a : b), null);
+
+    if (spur && !z.ende) {
+      const feld = `${Math.round(z.lage[0].x)},${Math.round(z.lage[0].y)}`;
+      if (feld !== spur.feld) {
+        spur.feld = feld;
+        const [x, y] = mitte(z.lage[0]);
+        fleck(x + Math.random() * 6 - 3, y + Math.random() * 4 - 2, 0.55 + spur.rest * 0.06, true, 0.3 + spur.rest * 0.09);
+        if (!--spur.rest) spur = null;
+      }
+    }
+
     // alles nach Tiefe (y) sortiert zeichnen, damit Vorderes das Hintere verdeckt
     const dinge = [];
     for (const h of z.steine) {
@@ -120,15 +172,15 @@ export function fieberMaler(ctx, { T, W, H, SP, ZE }, [atlas, boden], id) {
         sprite(hindernis[(h.x * 7 + h.y * 3) % 3], x, y, 1.14 + w, 1.14 - w);
       } });
     }
-    if (z.futter) {
-      const [x, y] = mitte(z.futter);
+    for (const h of z.happen) {
+      const [x, y] = mitte(h);
       const p = 0.5 + 0.5 * Math.sin(s * 5);
       dinge.push({ y, schatten: () => {
         schatten(x, y, 24 + p * 5, "255,255,210", 0.95);
         schatten(x, y, 14);
       }, mal: () => {
-        const name = essen[(z.futter.x * 5 + z.futter.y * 11) % 6];
-        if (flucht) mensch(name, x, y, s, z);
+        const name = essen[h.art];
+        if (menschen) mensch(name, h, x, y, s, z, abstand(h), h === ziel);
         else sprite(name, x, y, 1.08 - p * 0.05, 1.03 + p * 0.07, p * 4);
       } });
     }
@@ -156,7 +208,7 @@ export function fieberMaler(ctx, { T, W, H, SP, ZE }, [atlas, boden], id) {
         }, mal: () => {
           ctx.globalAlpha = z.geist ? 0.5 : 1;
           if (i) sprite(`glied${(i - 1) % 6}`, x, y, sx, sy);
-          else kopf(x, y, sx, sy, z, k);
+          else kopf(x, y, sx, sy, z, k, ziel);
           ctx.globalAlpha = 1;
         } });
       }
@@ -165,10 +217,30 @@ export function fieberMaler(ctx, { T, W, H, SP, ZE }, [atlas, boden], id) {
     for (const d of dinge) d.schatten();
     for (const d of dinge) d.mal();
 
-    kruemel = kruemel.filter((k) => (k.t += dt) < 0.6);
+    kruemel = kruemel.filter((k) => (k.t += dt) < (k.blut ? 3 : 0.6));
     for (const k of kruemel) {
-      k.vy += 260 * dt;
       k.x += k.vx * dt;
+      if (k.blut) {
+        k.y += k.vy * dt;
+        k.vz -= 420 * dt;
+        k.z += k.vz * dt;
+        if (k.z <= 0) {
+          k.t = 9; // gelandet
+          aufBoden((c) => {
+            c.fillStyle = "rgba(122, 6, 16, 0.9)";
+            c.beginPath();
+            c.ellipse(k.x, k.y, k.r * 1.5, k.r, 0, 0, 7);
+            c.fill();
+          });
+          continue;
+        }
+        ctx.fillStyle = "#c01020";
+        ctx.beginPath();
+        ctx.arc(k.x, k.y - k.z, k.r, 0, 7);
+        ctx.fill();
+        continue;
+      }
+      k.vy += 260 * dt;
       k.y += k.vy * dt;
       ctx.globalAlpha = 1 - k.t / 0.6;
       ctx.fillStyle = k.f;
@@ -178,19 +250,20 @@ export function fieberMaler(ctx, { T, W, H, SP, ZE }, [atlas, boden], id) {
     if (nebel) ziehNebel(s);
   }
 
-  // Mensch: hüpft in Panik auf der Stelle; kommt die Schlange näher, zittert er und ruft um Hilfe
-  function mensch(name, x, y, s, z) {
-    const weit = Math.hypot(z.futter.x - z.lage[0].x, z.futter.y - z.lage[0].y);
-    const angst = z.ende ? 0 : Math.max(0, Math.min(1, (8 - weit) / 6));
-    const sprung = Math.abs(Math.sin(s * 6)) * (2 + angst * 5);
+  // Mensch: läuft mit drei Ansichten und drei Laufbildern; kommt die Schlange näher, zittert er, der nächste ruft um Hilfe
+  const LAUFBILD = [0, 1, 2, 1];
+  function mensch(name, h, x, y, s, z, weit, ruft) {
+    const angst = z.ende ? 0 : Math.max(0, Math.min(1, (6 - weit) / 5));
+    const r = h.r;
+    const ansicht = !r || !h.laeuft ? "v" : r.y < 0 ? "h" : r.y > 0 ? "v" : "s";
+    const bild = h.laeuft ? LAUFBILD[Math.floor(s * 11 + h.art) % 4] : angst > 0.3 ? LAUFBILD[Math.floor(s * 14) % 4] : 1;
     ctx.save();
-    ctx.translate(x + Math.sin(s * 47) * angst * 1.3, y);
-    ctx.rotate(Math.sin(s * 6) * (0.05 + angst * 0.1));
-    if (z.lage[0].x > z.futter.x) ctx.scale(-1, 1); // rennt immer von der Schlange weg
-    sprite(name, 0, 0, 1.2, 1.2, sprung);
+    ctx.translate(x + Math.sin(s * 47) * angst * 0.9, y);
+    if (ansicht === "s" && r.x < 0) ctx.scale(-1, 1);
+    sprite(`${name}-${ansicht}${bild}`, 0, 0, 1.2, 1.2, h.laeuft ? Math.abs(Math.sin(s * 17)) * 2 : 0);
     ctx.restore();
-    if (weit < 5 && !z.ende && !z.bereit) {
-      const ruf = ["HILFE!", "AAAH!", "NEIN!"][(z.futter.x + z.futter.y) % 3];
+    if (ruft && weit < 5 && !z.ende && !z.bereit) {
+      const ruf = ["HILFE!", "AAAH!", "NEIN!"][h.art % 3];
       ctx.font = "bold 10px system-ui, sans-serif";
       const b = ctx.measureText(ruf).width + 10;
       const oben = y < 62; // am oberen Rand steht der Ruf unter der Figur
@@ -236,9 +309,9 @@ export function fieberMaler(ctx, { T, W, H, SP, ZE }, [atlas, boden], id) {
     ctx.drawImage(schwade, v - W, 0, W, H);
   }
 
-  function kopf(x, y, sx, sy, z, k) {
+  function kopf(x, y, sx, sy, z, k, ziel) {
     const n = ((Math.round((winkel / (2 * Math.PI)) * 16) % 16) + 16) % 16;
-    const nah = z.futter && Math.hypot(z.futter.x - z.lage[0].x, z.futter.y - z.lage[0].y) < 3.2;
+    const nah = ziel && Math.hypot(ziel.x - z.lage[0].x, ziel.y - z.lage[0].y) < 3.2;
     sprite(`kopf${nah || z.ende ? 1 : 0}-${n}`, x, y, sx, sy);
     // Pupillen: schauen dem Essen hinterher, beim Ende werden sie zu Kreuzen
     const [ax, ay] = ATLAS.anker;
@@ -257,7 +330,7 @@ export function fieberMaler(ctx, { T, W, H, SP, ZE }, [atlas, boden], id) {
         ctx.stroke();
         continue;
       }
-      const [fx, fy] = z.futter ? mitte(z.futter) : [x + z.dir.x, y + z.dir.y];
+      const [fx, fy] = ziel ? mitte(ziel) : [x + z.dir.x, y + z.dir.y];
       const a = Math.atan2(fy - 6 - ey, fx - ex);
       const qx = ex + Math.cos(a) * r * 0.42;
       const qy = ey + Math.sin(a) * r * 0.42;
@@ -271,5 +344,5 @@ export function fieberMaler(ctx, { T, W, H, SP, ZE }, [atlas, boden], id) {
       ctx.fill();
     }
   }
-  return { zeichne, gefressen };
+  return { zeichne, gefressen, leeren };
 }

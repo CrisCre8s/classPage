@@ -18,13 +18,15 @@ const POWER_LIEGT = 8; // Sekunden, bis ein Power-up wieder verschwindet
 // Nach dem Portal bleiben die Wände noch kurz offen (Wand blinkt), damit man nicht genau
 // im Moment des Ablaufens gegen die Wand fährt, ohne es noch sehen zu können
 const PORTAL_NACHLAUF = 0.8;
+const LAUF_TEMPO = 1.8; // Menschen: Felder pro Sekunde, deutlich langsamer als die Schlange
 
-// Drei Designs: das klassische und zwei in Blender gerenderte. Gleiche Regeln, gleiche Bestenliste.
+// Drei Designs: das klassische und zwei in Blender gerenderte. Gleiche Punkte, gleiche Bestenliste;
+// in der Zombie-Apokalypse sind mehrere Menschen gleichzeitig da und laufen umher.
 const DESIGN_KEY = "snake-design";
 const DESIGNS = {
   klassisch: { name: "Klassisch", friss: "die gelben Bits" },
   fieber: { name: "Fiebertraum", friss: "alles, was leuchtet" },
-  zombie: { name: "Fiebertraum: Zombie-Apokalypse", friss: "die Menschen" },
+  zombie: { name: "Zombie-Apokalypse Fiebertraum", friss: "die Menschen, bevor sie weglaufen", menschen: 3 },
 };
 function liesDesign() {
   try {
@@ -55,7 +57,9 @@ export function start({ canvas, stufe, passeCanvas, status, nachricht, ergebnis 
   const S = STUFEN[stufe] || STUFEN.mittel;
   const ctx = passeCanvas(canvas, W, H);
 
-  let schlange, dir, warteschlange, futter, steine, punkte, tempo, zustand, raf, zuletzt, akku;
+  let schlange, dir, warteschlange, steine, punkte, tempo, zustand, raf, zuletzt, akku;
+  // Futter: { x, y, art }. Menschen laufen zusätzlich: vx/vy = Feld, von dem sie kommen, p = Fortschritt (0 … 1), rast = Pause
+  let happen = [];
   let item, effekt, seitPower; // liegendes Power-up, aktive Wirkung { art, rest }, Bits seit dem letzten
   let nachlauf = 0; // Sekunden, die die Wände nach dem Portal noch offen bleiben
   const waendeOffen = () => !S.waende || effekt?.art === "wand" || nachlauf > 0;
@@ -69,16 +73,53 @@ export function start({ canvas, stufe, passeCanvas, status, nachricht, ergebnis 
   const DIREKT_BIS = 0.4; // so weit darf ein Schritt laufen, damit eine Eingabe noch sofort zählt
 
   const frei = (x, y) =>
-    !schlange.some((t) => t.x === x && t.y === y) && !steine.some((s) => s.x === x && s.y === y) && !(item && item.x === x && item.y === y) && !(futter && futter.x === x && futter.y === y);
+    !schlange.some((t) => t.x === x && t.y === y) && !steine.some((s) => s.x === x && s.y === y) && !(item && item.x === x && item.y === y) && !happen.some((h) => (h.x === x && h.y === y) || (h.vx === x && h.vy === y));
   const gleich = (a, b) => a.x === b.x && a.y === b.y;
 
   function neuesFutter() {
+    const oben = DESIGNS[design].menschen ? 1 : 0; // Menschen wären in der obersten Reihe abgeschnitten
     let x, y, n = 0;
     do {
       x = Math.floor(Math.random() * SP);
-      y = Math.floor(Math.random() * ZE);
+      y = oben + Math.floor(Math.random() * (ZE - oben));
     } while (!frei(x, y) && n++ < 500);
-    futter = { x, y };
+    happen.push({ x, y, vx: x, vy: y, p: 1, rast: Math.random(), r: null, art: Math.floor(Math.random() * 6) });
+  }
+  // so viele Happen, wie das Design vorsieht (auch nach einem Wechsel mitten im Spiel)
+  function fuelleFutter() {
+    const n = DESIGNS[design].menschen || 1;
+    happen.length = Math.min(happen.length, n);
+    if (!DESIGNS[design].menschen) for (const h of happen) Object.assign(h, { vx: h.x, vy: h.y, p: 1 });
+    while (happen.length < n) neuesFutter();
+  }
+  // Menschen laufen hin und her: meist geradeaus, an Hindernissen und ab und zu einfach so drehen sie um oder biegen ab
+  function laufeMenschen(dt) {
+    for (const h of happen) {
+      if (h.p < 1) {
+        h.p = Math.min(1, h.p + dt * LAUF_TEMPO);
+        if (h.p < 1) continue;
+        h.vx = h.x;
+        h.vy = h.y;
+      }
+      if ((h.rast -= dt) > 0) continue;
+      const geht = (r) => {
+        const x = h.x + r.x;
+        const y = h.y + r.y;
+        return x >= 0 && y >= 1 && x < SP && y < ZE && frei(x, y);
+      };
+      const wege = Object.values(RICHTUNG).filter(geht);
+      if (!wege.length) continue;
+      if (!h.r || !geht(h.r) || Math.random() < 0.18) {
+        h.r = wege[Math.floor(Math.random() * wege.length)];
+        if (Math.random() < 0.25) {
+          h.rast = 0.3 + Math.random() * 0.7;
+          continue;
+        }
+      }
+      h.x += h.r.x;
+      h.y += h.r.y;
+      h.p = 0;
+    }
   }
 
   function vielleichtPowerUp() {
@@ -101,6 +142,7 @@ export function start({ canvas, stufe, passeCanvas, status, nachricht, ergebnis 
     bewegt = { ...dir };
     warteschlange = [];
     steine = [];
+    happen = [];
     // Hindernisse nicht in der Startreihe
     while (steine.length < S.hindernisse) {
       const s = { x: 2 + Math.floor(Math.random() * (SP - 4)), y: 1 + Math.floor(Math.random() * (ZE - 2)) };
@@ -113,9 +155,9 @@ export function start({ canvas, stufe, passeCanvas, status, nachricht, ergebnis 
     effekt = null;
     nachlauf = 0;
     seitPower = 0;
-    futter = null;
     beulen = [];
-    neuesFutter();
+    for (const m of Object.values(maler)) m.leeren();
+    fuelleFutter();
     zeigeStatus();
   }
 
@@ -130,6 +172,7 @@ export function start({ canvas, stufe, passeCanvas, status, nachricht, ergebnis 
   };
   function setzeDesign(id) {
     design = id;
+    fuelleFutter();
     ladeFehler = "";
     try {
       localStorage.setItem(DESIGN_KEY, id);
@@ -140,6 +183,7 @@ export function start({ canvas, stufe, passeCanvas, status, nachricht, ergebnis 
         .catch(() => {
           if (gestoppt || design !== id) return;
           design = "klassisch";
+          fuelleFutter();
           ladeFehler = DESIGNS[id].name;
           if (zustand !== "laeuft") melde(meldung);
         });
@@ -171,7 +215,8 @@ export function start({ canvas, stufe, passeCanvas, status, nachricht, ergebnis 
       y = (y + ZE) % ZE;
     }
     const wand = x < 0 || y < 0 || x >= SP || y >= ZE;
-    const frisst = x === futter.x && y === futter.y;
+    // ein Mensch gilt auch auf dem Feld, das er gerade erst verlässt
+    const frisst = happen.find((h) => (h.x === x && h.y === y) || (h.p < 0.6 && h.vx === x && h.vy === y));
     // in den eigenen Schwanz laufen ist erlaubt, wenn er sich im selben Schritt wegbewegt
     const koerper = frisst ? schlange : schlange.slice(0, -1);
     // Als Geist darf der Kopf durch den Körper. Ist der Geist vorbei, der Kopf aber noch
@@ -193,10 +238,11 @@ export function start({ canvas, stufe, passeCanvas, status, nachricht, ergebnis 
     beulen = beulen.map((b) => b + 1).filter((b) => b < schlange.length);
     if (frisst) {
       beulen.push(0);
-      maler[design]?.gefressen(futter);
+      happen.splice(happen.indexOf(frisst), 1);
+      maler[design]?.gefressen(frisst, dir);
       punkte += 10;
       tempo += S.plus;
-      neuesFutter();
+      fuelleFutter();
       vielleichtPowerUp();
       zeigeStatus();
     } else schlange.pop();
@@ -303,7 +349,8 @@ export function start({ canvas, stufe, passeCanvas, status, nachricht, ergebnis 
     const bald = effekt && effekt.rest < 1.2 && Math.floor(t / 110) % 2;
     maler[design].zeichne(t, {
       lage: gliederLage(true),
-      dir, futter, steine,
+      dir, steine,
+      happen: happen.map((h) => ({ ...h, x: h.vx + (h.x - h.vx) * h.p, y: h.vy + (h.y - h.vy) * h.p, laeuft: h.p < 1 })),
       item: item && !(item.rest < 2 && Math.floor(t / 120) % 2) ? item : null,
       beulen: beulen.map((b) => b + k),
       waende: S.waende,
@@ -348,7 +395,7 @@ export function start({ canvas, stufe, passeCanvas, status, nachricht, ergebnis 
     // Futter: blinkendes Bit
     const puls = 2 + Math.round(Math.sin(t / 160) * 1.5);
     ctx.fillStyle = "#f5d97a";
-    ctx.fillRect(futter.x * T + 6 - puls / 2, futter.y * T + 6 - puls / 2, T - 12 + puls, T - 12 + puls);
+    for (const h of happen) ctx.fillRect(h.x * T + 6 - puls / 2, h.y * T + 6 - puls / 2, T - 12 + puls, T - 12 + puls);
 
     // liegendes Power-up: leuchtet, blinkt kurz bevor es verschwindet
     if (item && !(item.rest < 2 && Math.floor(t / 120) % 2)) {
@@ -421,7 +468,9 @@ export function start({ canvas, stufe, passeCanvas, status, nachricht, ergebnis 
         }
         if (!effekt || Math.ceil(effekt.rest) !== vorher) zeigeStatus();
       }
-      akku += dt * tempo * (effekt?.art === "langsam" ? 0.55 : 1);
+      const zeit = dt * (effekt?.art === "langsam" ? 0.55 : 1);
+      if (DESIGNS[design].menschen) laufeMenschen(zeit);
+      akku += zeit * tempo;
       while (akku >= 1 && zustand === "laeuft") {
         akku -= 1;
         schritt();

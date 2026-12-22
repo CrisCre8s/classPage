@@ -2,7 +2,7 @@
 import json, os, sys
 from PIL import Image
 SEITE = "/home/claude/classpage"
-NAMEN = {"fieber": "donut ei ente burger melone pilz toaster kaktus kegel uhr geist portal", "zombie": "koch bauarbeiter buero joggerin astronaut oma grab tonne sperre wecker geist gully"}
+NAMEN = {"fieber": "donut ei ente burger melone pilz toaster kaktus kegel uhr geist portal", "zombie": " ".join([f"{m}-{a}{k}" for m in "koch bauarbeiter buero joggerin astronaut oma".split() for a in "vsh" for k in range(3)] + ["grab tonne sperre wecker geist gully"] + [f"blut{i}" for i in range(6)])}
 thema = sys.argv[1]; OUT = "/home/claude/snake3d/out" + ("" if thema == "fieber" else "-" + thema)
 Z, SP = 192, 8
 namen = [f"glied{i}" for i in range(6)] + NAMEN[thema].split() + [f"kopf{o}-{i}" for o in (0, 1) for i in range(16)]
