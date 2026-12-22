@@ -7033,3 +7033,35 @@ body.game-on .stage[data-game="spielwuerfel"] .game-dom {
 @media (prefers-reduced-motion: reduce) {
   .sk-held { animation: none; }
 }
+
+/* Snake: Design-Auswahl in der Start-, Pause- und Ende-Meldung */
+.snake-design {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.1);
+}
+.stage-msg .snake-design button {
+  min-height: 40px;
+  margin: 0;
+  padding: 0 18px;
+  border-radius: 999px;
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.stage-msg .snake-design button[aria-pressed="true"] {
+  background: var(--text);
+  color: var(--ground);
+}
+.snake-design button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+@media (max-width: 480px) {
+  .stage-msg:has(.snake-design) { gap: 6px; padding: 8px 14px; }
+  .stage-msg:has(.snake-design) p { font-size: 14px; line-height: 1.4; }
+  .stage-msg:has(.snake-design) .big { font-size: 16px; }
+}
